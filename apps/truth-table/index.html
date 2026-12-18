@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>論理式の真理値表生成器｜コンピュータシステム</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2430;--muted:#5b6575;--line:#d9dee5;--accent:#2457c5;--accent-soft:#e8eefb;--ok:#1d7a46;--warn:#b25b00;--err:#b42318;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+--sans:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1a2029;--ink:#e3e8ef;--muted:#9aa5b4;--line:#2c3542;--accent:#7aa2ff;--accent-soft:#1f2a40;--ok:#4cc38a;--warn:#f0a24f;--err:#ff6b6b;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.7;font-size:16px}
+header.top{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header.top a{color:var(--accent);text-decoration:none;font-size:14px}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.4em 0}
+h2{font-size:1.15rem;margin:1.2em 0 .4em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;font-size:16px}
+input[type=text],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+button{padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted);font-size:.92em}
+.err{color:var(--err)}
+.ok{color:var(--ok)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse}
+th,td{border:1px solid var(--line);padding:4px 10px;text-align:center}
+footer{max-width:960px;margin:24px auto;padding:0 16px 24px;color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:0 16px}
+@media (min-width:900px){.layout{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}}
+#expr{width:100%;font-family:var(--mono);font-size:1.15rem}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ops button{min-width:3.2em;padding:6px 10px}
+.ops button.op{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-soft)}
+.ops button small{font-size:.7em;opacity:.8}
+button.danger{background:transparent;color:var(--err);border-color:var(--err)}
+details{margin:8px 0}
+summary{cursor:pointer;color:var(--accent)}
+.rules table{font-size:.92em}
+.rules td,.rules th{text-align:left}
+.rules td.mono{white-space:nowrap}
+.errbox{border:1px solid var(--err);color:var(--err);border-radius:8px;padding:8px 12px;margin:10px 0;white-space:pre-wrap}
+.errbox .mono{color:var(--ink)}
+table.tt{font-family:var(--mono);margin-top:8px}
+table.tt th{background:var(--bg);white-space:nowrap;font-weight:normal}
+table.tt th.var{font-weight:bold}
+table.tt th.final{background:var(--accent-soft);font-weight:bold}
+table.tt td.final{background:var(--accent-soft);font-weight:bold}
+table.tt td.v1{color:var(--ok)}
+table.tt td.v0{color:var(--err)}
+table.tt td.sep,table.tt th.sep{border-left:3px double var(--line)}
+.summary{margin-top:8px}
+.ex button{font-family:var(--mono)}
+</style>
+</head>
+<body>
+<header class="top"><a href="../../">← コンピュータシステム 学習用Webアプリ一覧</a></header>
+<main>
+<h1>論理式の真理値表生成器</h1>
+<p class="muted">論理式を入力すると、すべての入力の組み合わせについての真理値表を作ります。</p>
+<div class="layout">
+<section class="card">
+<h2>論理式の入力</h2>
+<input type="text" id="expr" value="(A∨B)∧¬C" placeholder="例: A∧B∨C" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="論理式">
+<div class="ops" id="ops">
+<button type="button" class="op" data-ins="∧">∧ <small>AND</small></button>
+<button type="button" class="op" data-ins="∨">∨ <small>OR</small></button>
+<button type="button" class="op" data-ins="⊕">⊕ <small>XOR</small></button>
+<button type="button" class="op" data-ins="¬">¬ <small>NOT</small></button>
+<button type="button" class="op" data-ins="↑">↑ <small>NAND</small></button>
+<button type="button" class="op" data-ins="↓">↓ <small>NOR</small></button>
+<button type="button" class="op" data-ins="→">→ <small>ならば</small></button>
+<button type="button" class="op" data-ins="↔">↔ <small>同値</small></button>
+<button type="button" class="op" data-ins="(">(</button>
+<button type="button" class="op" data-ins=")">)</button>
+<button type="button" class="danger" id="btnClear">クリア</button>
+</div>
+<label><input type="checkbox" id="showSub" checked> 途中の式の列も表示する</label>
+<div style="margin-top:10px"><button type="button" id="btnGen" style="width:100%">真理値表を生成</button></div>
+<div id="err"></div>
+<details class="ex" open>
+<summary>入力例</summary>
+<div class="row" style="margin-top:6px">
+<button type="button" class="secondary" data-ex="A∧B">A∧B</button>
+<button type="button" class="secondary" data-ex="¬A∨B">¬A∨B</button>
+<button type="button" class="secondary" data-ex="A⊕B">A⊕B</button>
+<button type="button" class="secondary" data-ex="¬(A∧B)">¬(A∧B)</button>
+<button type="button" class="secondary" data-ex="(A∨B)∧¬C">(A∨B)∧¬C</button>
+<button type="button" class="secondary" data-ex="A→B">A→B</button>
+<button type="button" class="secondary" data-ex="(A⊕B)⊕C">(A⊕B)⊕C</button>
+<button type="button" class="secondary" data-ex="¬(A∨B)↔(¬A∧¬B)">¬(A∨B)↔(¬A∧¬B)</button>
+</div>
+</details>
+<details class="rules">
+<summary>書き方のルール</summary>
+<p><b>変数：</b>英字 1 文字（A～Z、a～z）。大文字と小文字は別の変数です。最大 10 個まで。<b>定数：</b>0（偽）と 1（真）。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>演算</th><th>記号</th><th>キーボードでの別の書き方</th></tr></thead>
+<tbody>
+<tr><td>NOT（否定）</td><td class="mono">¬A</td><td class="mono">~A　!A　NOT A　A'</td></tr>
+<tr><td>AND（論理積）</td><td class="mono">A∧B</td><td class="mono">A&amp;B　A*B　A・B　A AND B</td></tr>
+<tr><td>NAND（否定論理積）</td><td class="mono">A↑B</td><td class="mono">A NAND B</td></tr>
+<tr><td>XOR（排他的論理和）</td><td class="mono">A⊕B</td><td class="mono">A^B　A XOR B</td></tr>
+<tr><td>OR（論理和）</td><td class="mono">A∨B</td><td class="mono">A|B　A+B　A OR B</td></tr>
+<tr><td>NOR（否定論理和）</td><td class="mono">A↓B</td><td class="mono">A NOR B</td></tr>
+<tr><td>含意（ならば）</td><td class="mono">A→B</td><td class="mono">A-&gt;B　A=&gt;B</td></tr>
+<tr><td>同値</td><td class="mono">A↔B</td><td class="mono">A&lt;-&gt;B　A=B</td></tr>
+</tbody></table></div>
+<p><b>優先順位（強い順）：</b>( ) → NOT → AND・NAND → XOR → OR・NOR → 含意（→） → 同値（↔）。<br>例：<span class="mono">A∨B∧C</span> は <span class="mono">A∨(B∧C)</span>、<span class="mono">¬A∧B</span> は <span class="mono">(¬A)∧B</span> と解釈します。同じ強さの演算は左から順に計算します（→ だけは右から：<span class="mono">A→B→C</span> は <span class="mono">A→(B→C)</span>）。迷ったら括弧を付けましょう。</p>
+<p>「AB」のように演算子を省略した書き方はできません。<span class="mono">A∧B</span> と書いてください。</p>
+</details>
+</section>
+<section class="card">
+<h2>真理値表</h2>
+<div id="out"><p class="muted">論理式を入力して「真理値表を生成」を押してください。</p></div>
+</section>
+</div>
+</main>
+<footer>授業「コンピュータシステム」の学習用Webアプリです。不具合や間違いがあれば講師までご連絡ください。</footer>
+<script>
+// ==LOGIC==
+var MAX_VARS = 10;
+var KEYWORDS = { AND: 'and', OR: 'or', XOR: 'xor', NOT: 'not', NAND: 'nand', NOR: 'nor' };
+var SYMBOL = { and: '∧', or: '∨', xor: '⊕', nand: '↑', nor: '↓', imp: '→', eq: '↔' };
+// 優先順位（大きいほど強い）
+var PREC = { eq: 1, imp: 2, or: 3, nor: 3, xor: 4, and: 5, nand: 5 };
+function ParseError(msg, pos){ this.message = msg; this.pos = pos; }
+function tokenize(src){
+  var s = src.normalize ? src.normalize('NFKC') : src;
+  var toks = [], i = 0;
+  function push(type, op, len){ toks.push({ type: type, op: op, pos: i, len: len }); i += len; }
+  while (i < s.length){
+    var c = s[i], c2 = s.substr(i, 2), c3 = s.substr(i, 3);
+    if (/\s/.test(c)){ i++; continue; }
+    if (/[A-Za-z]/.test(c)){
+      var m = /^[A-Za-z]+/.exec(s.slice(i))[0];
+      var kw = KEYWORDS[m.toUpperCase()];
+      if (kw){ push(kw === 'not' ? 'not' : 'bin', kw, m.length); continue; }
+      if (m.length === 1){ toks.push({ type: 'var', name: m, pos: i, len: 1 }); i++; continue; }
+      throw new ParseError('「' + m + '」は解釈できません。変数は英字 1 文字です（例：AB ではなく A∧B と書く）。', i);
+    }
+    if (c === '0' || c === '1'){ toks.push({ type: 'const', v: +c, pos: i, len: 1 }); i++; continue; }
+    if (c3 === '<->' || c3 === '<=>'){ push('bin', 'eq', 3); continue; }
+    if (c2 === '->' || c2 === '=>'){ push('bin', 'imp', 2); continue; }
+    if (c2 === '&&'){ push('bin', 'and', 2); continue; }
+    if (c2 === '||'){ push('bin', 'or', 2); continue; }
+    if (c2 === '=='){ push('bin', 'eq', 2); continue; }
+    if ('∧&*·・⋅'.indexOf(c) >= 0){ push('bin', 'and', 1); continue; }
+    if ('∨|+'.indexOf(c) >= 0){ push('bin', 'or', 1); continue; }
+    if ('⊕^⊻'.indexOf(c) >= 0){ push('bin', 'xor', 1); continue; }
+    if (c === '↑' || c === '⊼'){ push('bin', 'nand', 1); continue; }
+    if (c === '↓' || c === '⊽'){ push('bin', 'nor', 1); continue; }
+    if ('→⇒⊃'.indexOf(c) >= 0){ push('bin', 'imp', 1); continue; }
+    if ('↔⇔≡='.indexOf(c) >= 0){ push('bin', 'eq', 1); continue; }
+    if ('¬~!'.indexOf(c) >= 0){ push('not', 'not', 1); continue; }
+    if (c === "'" || c === '’' || c === '′'){ push('post', 'not', 1); continue; }
+    if (c === '('){ push('lp', null, 1); continue; }
+    if (c === ')'){ push('rp', null, 1); continue; }
+    if (/[0-9]/.test(c)) throw new ParseError('定数は 0 と 1 だけ使えます。', i);
+    throw new ParseError('使えない文字「' + c + '」があります。', i);
+  }
+  return { toks: toks, src: s };
+}
+function parse(src){
+  var t = tokenize(src), toks = t.toks, p = 0;
+  if (!toks.length) throw new ParseError('論理式を入力してください。', 0);
+  function peek(){ return toks[p]; }
+  function endPos(){ return t.src.length; }
+  function binary(minPrec){
+    var left = unary();
+    for (;;){
+      var tk = peek();
+      if (!tk || tk.type !== 'bin' || PREC[tk.op] < minPrec) break;
+      var pr = PREC[tk.op];
+      p++;
+      // 含意（→）は右結合、それ以外は左結合
+      var right = binary(tk.op === 'imp' ? pr : pr + 1);
+      left = { type: 'bin', op: tk.op, a: left, b: right };
+    }
+    return left;
+  }
+  function unary(){
+    var tk = peek();
+    if (tk && tk.type === 'not'){ p++; return { type: 'not', a: unary() }; }
+    return postfix();
+  }
+  function postfix(){
+    var node = primary();
+    while (peek() && peek().type === 'post'){ p++; node = { type: 'not', a: node }; }
+    return node;
+  }
+  function primary(){
+    var tk = peek();
+    if (!tk) throw new ParseError('式が途中で終わっています。最後の演算子の後に変数か式が必要です。', endPos());
+    if (tk.type === 'var'){ p++; return { type: 'var', name: tk.name }; }
+    if (tk.type === 'const'){ p++; return { type: 'const', v: tk.v }; }
+    if (tk.type === 'lp'){
+      p++;
+      if (peek() && peek().type === 'rp') throw new ParseError('括弧の中が空です。', peek().pos);
+      var e = binary(1);
+      if (!peek() || peek().type !== 'rp') throw new ParseError('「(」に対応する「)」がありません。括弧が正しく閉じられていません。', tk.pos);
+      p++;
+      return e;
+    }
+    if (tk.type === 'rp') throw new ParseError('「)」の前に変数か式が必要です。', tk.pos);
+    if (tk.type === 'post') throw new ParseError('「\'」（否定）の前に変数か式が必要です。', tk.pos);
+    throw new ParseError('演算子「' + (SYMBOL[tk.op] || tk.op) + '」の前に変数か式が必要です。', tk.pos);
+  }
+  var ast = binary(1);
+  if (p < toks.length){
+    var tk = toks[p];
+    if (tk.type === 'rp') throw new ParseError('対応する「(」がない「)」があります。', tk.pos);
+    throw new ParseError('変数や式の間に演算子がありません。', tk.pos);
+  }
+  return { ast: ast, src: t.src };
+}
+function evalNode(n, env){
+  switch (n.type){
+    case 'var': return env[n.name];
+    case 'const': return n.v;
+    case 'not': return 1 - evalNode(n.a, env);
+  }
+  var a = evalNode(n.a, env), b = evalNode(n.b, env);
+  switch (n.op){
+    case 'and': return a & b;
+    case 'or': return a | b;
+    case 'xor': return a ^ b;
+    case 'nand': return 1 - (a & b);
+    case 'nor': return 1 - (a | b);
+    case 'imp': return (1 - a) | b;
+    case 'eq': return a === b ? 1 : 0;
+  }
+  throw new Error('unknown op');
+}
+function collectVars(n, set){
+  if (n.type === 'var') set[n.name] = true;
+  if (n.a) collectVars(n.a, set);
+  if (n.b) collectVars(n.b, set);
+  return set;
+}
+function sortVars(names){
+  return names.sort(function(x, y){
+    var X = x.toUpperCase(), Y = y.toUpperCase();
+    if (X !== Y) return X < Y ? -1 : 1;
+    return x < y ? -1 : (x > y ? 1 : 0); // 大文字が先
+  });
+}
+// 最小限の括弧で式を文字列にする
+function show(n, ctx){
+  if (n.type === 'var') return n.name;
+  if (n.type === 'const') return String(n.v);
+  if (n.type === 'not'){
+    var inner = show(n.a, 'not');
+    return '¬' + inner;
+  }
+  var pr = PREC[n.op];
+  var l = show(n.a, { prec: pr, side: 'L', op: n.op });
+  var r = show(n.b, { prec: pr, side: 'R', op: n.op });
+  var s = l + SYMBOL[n.op] + r;
+  var need = false;
+  if (ctx === 'not') need = true;
+  else if (ctx){
+    if (pr < ctx.prec) need = true;
+    else if (pr === ctx.prec){
+      // 同じ強さ：左結合なら右側、右結合（→）なら左側に括弧が必要。種類が違う同順位の演算（∨と↓、∧と↑）も括弧を付ける
+      if (ctx.op === 'imp') need = ctx.side === 'L';
+      else need = ctx.side === 'R' || ctx.op !== n.op;
+    }
+  }
+  return need ? '(' + s + ')' : s;
+}
+// 途中の式（変数・定数以外の部分式）を計算する順に列挙（重複は除く）
+function subexprs(ast){
+  var list = [], seen = {};
+  (function walk(n){
+    if (n.type === 'var' || n.type === 'const') return;
+    if (n.a) walk(n.a);
+    if (n.b) walk(n.b);
+    var k = show(n);
+    if (!seen[k]){ seen[k] = true; list.push({ label: k, node: n }); }
+  })(ast);
+  return list;
+}
+function truthTable(src){
+  var pr = parse(src);
+  var vars = sortVars(Object.keys(collectVars(pr.ast, {})));
+  if (vars.length > MAX_VARS) throw new ParseError('変数の数が多すぎます（最大 ' + MAX_VARS + ' 個、入力は ' + vars.length + ' 個）。', 0);
+  var subs = subexprs(pr.ast);
+  var rows = [], nRows = Math.pow(2, vars.length), ones = 0;
+  for (var i = 0; i < nRows; i++){
+    var env = {}, vals = [];
+    for (var j = 0; j < vars.length; j++){
+      var bit = (i >> (vars.length - 1 - j)) & 1;
+      env[vars[j]] = bit; vals.push(bit);
+    }
+    var sv = subs.map(function(s){ return evalNode(s.node, env); });
+    var res = evalNode(pr.ast, env);
+    if (res) ones++;
+    rows.push({ vars: vals, subs: sv, result: res });
+  }
+  return { vars: vars, subs: subs, rows: rows, ones: ones, label: show(pr.ast), ast: pr.ast };
+}
+// ==/LOGIC==
+
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function generate(){
+  var src = $('expr').value;
+  $('err').innerHTML = '';
+  var tt;
+  try { tt = truthTable(src); }
+  catch (e){
+    if (!(e instanceof ParseError)) throw e;
+    var s = src.normalize ? src.normalize('NFKC') : src;
+    var where = '';
+    if (s.trim() !== ''){
+      var pos = Math.min(e.pos, s.length);
+      where = '\n<span class="mono">' + esc(s.slice(0, pos)) + '<b style="color:var(--err)">▲</b>' + esc(s.slice(pos)) + '</span>　（▲の位置：' + (pos + 1) + '文字目付近）';
+    }
+    $('err').innerHTML = '<div class="errbox">' + esc(e.message) + where + '</div>';
+    $('out').innerHTML = '<p class="muted">式を直してから、もう一度「真理値表を生成」を押してください。</p>';
+    return;
+  }
+  var showSub = $('showSub').checked;
+  var subs = showSub ? tt.subs.slice(0, -1) : [];
+  if (!subs.length && !tt.vars.length) subs = [];
+  var h = '<p>論理式：<b class="mono">' + esc(tt.label) + '</b></p>';
+  h += '<div class="table-wrap"><table class="tt"><thead><tr>';
+  tt.vars.forEach(function(v){ h += '<th class="var">' + esc(v) + '</th>'; });
+  subs.forEach(function(s, i){ h += '<th class="' + (i === 0 ? 'sep' : '') + '">' + esc(s.label) + '</th>'; });
+  h += '<th class="final sep">' + esc(tt.label) + '</th></tr></thead><tbody>';
+  tt.rows.forEach(function(r){
+    h += '<tr>';
+    r.vars.forEach(function(v){ h += '<td>' + v + '</td>'; });
+    r.subs.slice(0, subs.length).forEach(function(v, i){ h += '<td class="v' + v + (i === 0 ? ' sep' : '') + '">' + v + '</td>'; });
+    h += '<td class="final sep v' + r.result + '">' + r.result + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  var n = tt.rows.length;
+  h += '<p class="summary">変数 ' + tt.vars.length + ' 個 → ' + n + ' 行（2<sup>' + tt.vars.length + '</sup> 通り）。結果が 1 になるのは <b>' + tt.ones + '</b> 行です。';
+  if (tt.ones === n) h += ' すべての行で 1 なので、この式は<b>恒真式（トートロジー）</b>です。';
+  else if (tt.ones === 0) h += ' すべての行で 0 なので、この式は<b>恒偽式（矛盾式）</b>です。';
+  h += '</p>';
+  if (showSub && tt.subs.length > 1) h += '<p class="muted">左から順に、変数 → 途中の式 → 最終的な式（色付きの列）の順に計算しています。</p>';
+  $('out').innerHTML = h;
+}
+function insertAtCursor(txt){
+  var el = $('expr');
+  var st = el.selectionStart, en = el.selectionEnd;
+  if (typeof st !== 'number'){ el.value += txt; return; }
+  el.value = el.value.slice(0, st) + txt + el.value.slice(en);
+  el.selectionStart = el.selectionEnd = st + txt.length;
+  el.focus();
+}
+Array.prototype.forEach.call(document.querySelectorAll('[data-ins]'), function(b){
+  b.addEventListener('click', function(){ insertAtCursor(b.getAttribute('data-ins')); });
+});
+Array.prototype.forEach.call(document.querySelectorAll('[data-ex]'), function(b){
+  b.addEventListener('click', function(){ $('expr').value = b.getAttribute('data-ex'); generate(); });
+});
+$('btnClear').addEventListener('click', function(){
+  $('expr').value = ''; $('err').innerHTML = '';
+  $('out').innerHTML = '<p class="muted">論理式を入力して「真理値表を生成」を押してください。</p>';
+});
+$('btnGen').addEventListener('click', generate);
+$('showSub').addEventListener('change', function(){ if ($('expr').value.trim()) generate(); });
+$('expr').addEventListener('keydown', function(e){ if (e.key === 'Enter') generate(); });
+generate();
+</script>
+</body>
+</html>

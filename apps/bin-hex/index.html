@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2進数⇄16進数 変換（4桁ずつ区切る方法）｜コンピュータシステム</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2430;--muted:#5b6575;--line:#d9dee5;--accent:#2457c5;--accent-soft:#e8eefb;--ok:#1d7a46;--warn:#b25b00;--err:#b42318;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+--sans:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1a2029;--ink:#e3e8ef;--muted:#9aa5b4;--line:#2c3542;--accent:#7aa2ff;--accent-soft:#1f2a40;--ok:#4cc38a;--warn:#f0a24f;--err:#ff6b6b;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.7;font-size:16px}
+header.top{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header.top a{color:var(--accent);text-decoration:none;font-size:14px}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.4em 0}
+h2{font-size:1.15rem;margin:1.2em 0 .4em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;font-size:16px}
+input[type=text],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+button{padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted);font-size:.92em}
+.err{color:var(--err)}
+.ok{color:var(--ok)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse}
+th,td{border:1px solid var(--line);padding:4px 10px;text-align:center}
+footer{max-width:960px;margin:24px auto;padding:0 16px 24px;color:var(--muted);font-size:13px}
+
+/* page-specific */
+:root{--hx:#c2185b}
+@media (prefers-color-scheme:dark){:root{--hx:#ff7eb6}}
+.card h2:first-child{margin-top:0}
+.lead{margin:.2em 0 .6em}
+.b{color:var(--accent)}
+.hx{color:var(--hx);font-weight:700}
+.modes{display:flex;flex-wrap:wrap;gap:6px 16px}
+.modes label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+#src{flex:1 1 16em;width:100%;font-family:var(--mono);font-size:1.1rem}
+.examples button{padding:4px 10px;font-size:14px;font-family:var(--mono)}
+.result{margin-top:10px;padding:10px 12px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:6px;word-break:break-all;min-height:2.8em}
+.result.bad{border-left-color:var(--err);background:transparent;color:var(--err)}
+.result .big{font-family:var(--mono);font-size:1.3rem;font-weight:700}
+.result .sub{font-size:.92em;color:var(--muted)}
+.groups{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.grp{border:1px solid var(--line);border-radius:8px;padding:6px 10px;text-align:center;background:var(--bg);min-width:4.6em}
+.grp .gb{font-family:var(--mono);font-size:1.25rem;letter-spacing:.08em;color:var(--accent)}
+.grp .gb .pad{color:var(--muted);text-decoration:underline dotted}
+.grp .arr{color:var(--muted);line-height:1.2}
+.grp .gh{font-family:var(--mono);font-size:1.5rem;font-weight:700;color:var(--hx);line-height:1.3}
+.grp .gv{font-size:.8em;color:var(--muted)}
+.detail{margin:.6em 0 0;padding-left:1.2em}
+.detail li{font-family:var(--mono);word-break:break-all}
+.tables{display:flex;flex-wrap:wrap;gap:12px}
+.tables table{flex:1 1 220px}
+.ctable th{background:var(--accent-soft);font-weight:600}
+.ctable td{font-family:var(--mono)}
+.ctable td.d{color:var(--muted)}
+.ctable td.bb{color:var(--accent);letter-spacing:.06em}
+.ctable td.hh{color:var(--hx);font-weight:700}
+.ctable tr.used td{background:var(--accent-soft)}
+.rules h3{font-size:1rem;margin:1em 0 .2em}
+.rules h3:first-child{margin-top:0}
+.rules p,.rules ul,.rules ol{margin:.2em 0}
+pre.ex{font-family:var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;margin:.4em 0}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header class="top"><a href="../../">← コンピュータシステム 学習用Webアプリ一覧</a></header>
+<main>
+<h1>2進数 ⇄ 16進数 変換</h1>
+<p class="lead muted">2進数の4桁は、16進数のちょうど1桁に対応します。4桁ずつ区切って変換するしくみを確かめましょう。</p>
+
+<section class="card" aria-labelledby="h-tool">
+  <h2 id="h-tool">変換ツール</h2>
+  <div class="modes" role="radiogroup" aria-label="入力する数の種類">
+    <label><input type="radio" name="mode" value="bin" checked> 2進数を入力 → 16進数に変換</label>
+    <label><input type="radio" name="mode" value="hex"> 16進数を入力 → 2進数に変換</label>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <input type="text" id="src" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="変換する数">
+    <button type="button" id="swap" class="secondary" title="結果を入力欄に入れて、逆向きに変換します">⇄ 逆変換</button>
+    <button type="button" id="clear" class="secondary">クリア</button>
+  </div>
+  <div class="row examples" id="examples" style="margin-top:8px"></div>
+  <p class="muted" style="margin:.3em 0 0">入力するたびに自動で変換します。空白や「_」は無視します。先頭の 0b（2進数）や 0x（16進数）も付けられます。</p>
+  <div class="result" id="result" role="status" aria-live="polite"></div>
+  <div id="visual" class="hidden">
+    <div class="groups" id="groups" aria-hidden="true"></div>
+    <ol class="detail" id="detail"></ol>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h-table">
+  <h2 id="h-table">対応表（0〜15）</h2>
+  <p class="muted" style="margin:0 0 6px">いま変換に使っている行に色が付きます。</p>
+  <div class="tables" id="tables"></div>
+</section>
+
+<section class="card rules" aria-labelledby="h-rules">
+  <h2 id="h-rules">変換ルール</h2>
+  <h3>基本原理</h3>
+  <p>2進数4桁で表せるのは 0000〜1111 の 2<sup>4</sup> = <strong>16通り</strong>です。16進数1桁も 0〜F の16通りなので、<strong>2進数4桁 ＝ 16進数1桁</strong>がぴったり対応します。だから、10進数を経由しなくても4桁ずつ置き換えるだけで変換できます。</p>
+
+  <h3>2進数 → 16進数</h3>
+  <ol>
+    <li><strong>右（下の桁）から</strong>4桁ずつ区切ります。</li>
+    <li>左端が4桁に足りなければ、先頭に 0 を補います（値は変わりません）。</li>
+    <li>それぞれの4桁を、対応表で16進数1桁に置き換えます。</li>
+  </ol>
+<pre class="ex">10101110 → 1010 | 1110 → A | E → AE
+  110101 → 0011 | 0101 → 3 | 5 → 35   （先頭に 0 を2個補う）</pre>
+
+  <h3>16進数 → 2進数</h3>
+  <ol>
+    <li>16進数の各桁を、それぞれ<strong>4桁の2進数</strong>に置き換えます（1 → 0001 のように必ず4桁にします）。</li>
+    <li>そのままつなげます。必要なら先頭の 0 は省いてかまいません。</li>
+  </ol>
+<pre class="ex">5F → 5 | F → 0101 | 1111 → 01011111（先頭の0を省くと 1011111）</pre>
+
+  <h3>覚え方のコツ</h3>
+  <ul>
+    <li>4桁の各位の重みは左から <strong>8・4・2・1</strong>。1 が立っている位の重みを足せば値になります（例：1011 = 8+2+1 = 11 = B）。</li>
+    <li>A=10, B=11, C=12, D=13, E=14, F=15。</li>
+    <li>覚えやすい形：0000 = 0、1000 = 8、1010 = A、1100 = C、1111 = F。</li>
+    <li>1バイト（8ビット）は16進数でちょうど2桁です（00〜FF）。</li>
+  </ul>
+</section>
+</main>
+<footer>授業「コンピュータシステム」の学習用Webアプリです。不具合や間違いがあれば講師までご連絡ください。</footer>
+<script>
+// ==pure-start==
+const DIGITS = '0123456789ABCDEF';
+function toHalfWidth(s){
+  return String(s).replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\u3000/g, ' ');
+}
+function cleanInput(raw){ return toHalfWidth(raw).replace(/[\s_]/g, ''); }
+function uniqueChars(s){ return Array.from(new Set(s.split(''))).join(' '); }
+function binToHex(raw){
+  let s = cleanInput(raw);
+  if (/^0b/i.test(s)) s = s.slice(2);
+  if (s === '') return { ok:false, empty:true };
+  const bad = s.replace(/[01]/g, '');
+  if (bad) return { ok:false, error:`2進数には 0 と 1 しか使えません（使えない文字：${uniqueChars(bad)}）。` };
+  const padCount = (4 - s.length % 4) % 4;
+  const padded = '0'.repeat(padCount) + s;
+  const groups = padded.match(/.{4}/g).map(g => { const v = parseInt(g, 2); return { bin:g, value:v, hex:DIGITS[v] }; });
+  const hex = groups.map(g => g.hex).join('');
+  return { ok:true, input:s, padCount, padded, groups, hex, hexTrim: hex.replace(/^0+(?=.)/, ''), decimal: BigInt('0b' + s).toString() };
+}
+function hexToBin(raw){
+  let s = cleanInput(raw).toUpperCase();
+  if (/^0X/.test(s)) s = s.slice(2);
+  else if (s.startsWith('#')) s = s.slice(1);
+  if (s === '') return { ok:false, empty:true };
+  const bad = s.replace(/[0-9A-F]/g, '');
+  if (bad) return { ok:false, error:`16進数には 0〜9 と A〜F しか使えません（使えない文字：${uniqueChars(bad)}）。` };
+  const groups = s.split('').map(c => { const v = DIGITS.indexOf(c); return { hex:c, value:v, bin:v.toString(2).padStart(4, '0') }; });
+  const bin = groups.map(g => g.bin).join('');
+  return { ok:true, input:s, groups, bin, binGrouped: groups.map(g => g.bin).join(' '), binTrim: bin.replace(/^0+(?=.)/, ''), decimal: BigInt('0x' + s).toString() };
+}
+function weightsExpr(bin4){
+  const w = [8, 4, 2, 1];
+  const parts = [];
+  for (let i = 0; i < 4; i++) if (bin4[i] === '1') parts.push(w[i]);
+  return parts.length ? parts.join('+') : '0';
+}
+// ==pure-end==
+
+const $ = id => document.getElementById(id);
+const EXAMPLES = { bin:['1010', '10101110', '110101', '11111111', '1'], hex:['A', 'AE', '5F', 'FF', '1F4'] };
+let last = null;
+
+function mode(){ return document.querySelector('input[name=mode]:checked').value; }
+
+(function buildTables(){
+  const mk = (from, to) => {
+    let h = '<table class="ctable"><thead><tr><th>10進数</th><th>2進数</th><th>16進数</th></tr></thead><tbody>';
+    for (let i = from; i <= to; i++) h += `<tr data-v="${i}"><td class="d">${i}</td><td class="bb">${i.toString(2).padStart(4, '0')}</td><td class="hh">${DIGITS[i]}</td></tr>`;
+    return h + '</tbody></table>';
+  };
+  $('tables').innerHTML = mk(0, 7) + mk(8, 15);
+})();
+function markRows(values){
+  const set = new Set(values);
+  document.querySelectorAll('#tables tr[data-v]').forEach(tr => tr.classList.toggle('used', set.has(Number(tr.dataset.v))));
+}
+
+function setExamples(){
+  const m = mode();
+  $('examples').innerHTML = '<span class="muted" style="font-family:var(--sans)">例：</span>' +
+    EXAMPLES[m].map(v => `<button type="button" class="secondary" data-v="${v}">${v}</button>`).join('');
+  $('src').placeholder = m === 'bin' ? '例: 1010 または 10101110' : '例: A または AE';
+  $('src').setAttribute('inputmode', m === 'bin' ? 'numeric' : 'text');
+}
+
+function render(){
+  const m = mode();
+  const res = m === 'bin' ? binToHex($('src').value) : hexToBin($('src').value);
+  last = res.ok ? { mode:m, res } : null;
+  const box = $('result');
+  $('swap').disabled = !res.ok;
+  if (!res.ok){
+    markRows([]);
+    $('visual').classList.add('hidden');
+    if (res.empty){ box.className = 'result'; box.innerHTML = '<span class="muted">ここに変換結果が表示されます。</span>'; }
+    else { box.className = 'result bad'; box.textContent = 'エラー：' + res.error; }
+    return;
+  }
+  box.className = 'result';
+  markRows(res.groups.map(g => g.value));
+  let groupsHTML = '', detail = '';
+  if (m === 'bin'){
+    let notes = [];
+    if (res.padCount) notes.push(`桁数（${res.input.length}桁）が4の倍数ではないので、先頭に 0 を${res.padCount}個補って4桁ずつに区切りました。`);
+    if (res.hex !== res.hexTrim) notes.push(`先頭の 0 を省くと ${res.hexTrim} です。`);
+    box.innerHTML = `<div>16進数：<span class="big hx">${res.hex}</span></div>` +
+      `<div class="sub">10進数では ${res.decimal}</div>` + (notes.length ? `<div class="sub">${notes.join(' ')}</div>` : '');
+    let used = 0;
+    res.groups.forEach(g => {
+      let b = '';
+      for (const ch of g.bin){ b += used < res.padCount ? `<span class="pad">${ch}</span>` : ch; used++; }
+      groupsHTML += `<div class="grp"><div class="gb">${b}</div><div class="arr">↓</div><div class="gh">${g.hex}</div><div class="gv">= ${g.value}</div></div>`;
+      detail += `<li><span class="b">${g.bin}</span> → ${weightsExpr(g.bin)} = ${g.value} → <span class="hx">${g.hex}</span></li>`;
+    });
+  } else {
+    let notes = [];
+    if (res.bin !== res.binTrim) notes.push(`先頭の 0 を省くと ${res.binTrim} です。`);
+    box.innerHTML = `<div>2進数：<span class="big b">${res.binGrouped}</span></div>` +
+      `<div class="sub">区切りなし：<span class="mono">${res.bin}</span>（${res.bin.length}桁）</div>` +
+      `<div class="sub">10進数では ${res.decimal}</div>` + (notes.length ? `<div class="sub">${notes.join(' ')}</div>` : '');
+    res.groups.forEach(g => {
+      groupsHTML += `<div class="grp"><div class="gh">${g.hex}</div><div class="gv">= ${g.value}</div><div class="arr">↓</div><div class="gb">${g.bin}</div></div>`;
+      detail += `<li><span class="hx">${g.hex}</span> = ${g.value} = ${weightsExpr(g.bin)} → <span class="b">${g.bin}</span></li>`;
+    });
+  }
+  $('groups').innerHTML = groupsHTML;
+  $('detail').innerHTML = detail;
+  $('visual').classList.remove('hidden');
+}
+
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { setExamples(); render(); }));
+$('src').addEventListener('input', render);
+$('examples').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; $('src').value = b.dataset.v; render(); });
+$('clear').addEventListener('click', () => { $('src').value = ''; render(); $('src').focus(); });
+$('swap').addEventListener('click', () => {
+  if (!last) return;
+  const toMode = last.mode === 'bin' ? 'hex' : 'bin';
+  const value = last.mode === 'bin' ? last.res.hexTrim : last.res.binGrouped;
+  document.querySelector(`input[name=mode][value=${toMode}]`).checked = true;
+  $('src').value = value;
+  setExamples(); render();
+});
+
+setExamples();
+$('src').value = '10101110';
+render();
+</script>
+</body>
+</html>

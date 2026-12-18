@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>線形探索アルゴリズムの可視化｜コンピュータシステム</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2430;--muted:#5b6575;--line:#d9dee5;--accent:#2457c5;--accent-soft:#e8eefb;--ok:#1d7a46;--warn:#b25b00;--err:#b42318;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+--sans:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1a2029;--ink:#e3e8ef;--muted:#9aa5b4;--line:#2c3542;--accent:#7aa2ff;--accent-soft:#1f2a40;--ok:#4cc38a;--warn:#f0a24f;--err:#ff6b6b;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.7;font-size:16px}
+header.top{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header.top a{color:var(--accent);text-decoration:none;font-size:14px}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.4em 0}
+h2{font-size:1.15rem;margin:1.2em 0 .4em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;font-size:16px}
+input[type=text],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+button{padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted);font-size:.92em}
+.err{color:var(--err)}
+.ok{color:var(--ok)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse}
+th,td{border:1px solid var(--line);padding:4px 10px;text-align:center}
+footer{max-width:960px;margin:24px auto;padding:0 16px 24px;color:var(--muted);font-size:13px}
+
+/* ---- page-specific ---- */
+:root{--cur:#d4380d;--cur-soft:#fff1eb;--found:#1d7a46;--found-soft:#e6f6ec;--done-soft:#eceff3;--hl:#fff4c2;--hl-line:#e0a800}
+@media (prefers-color-scheme:dark){:root{--cur:#ff7a45;--cur-soft:#3a2219;--found:#4cc38a;--found-soft:#173326;--done-soft:#232a34;--hl:#3d3514;--hl-line:#e0b400}}
+label.field{display:flex;flex-direction:column;gap:4px;flex:1 1 220px;min-width:0}
+label.field span{font-size:.92em;color:var(--muted)}
+label.field .row input{flex:1 1 120px}
+.lead{margin:.2em 0 .6em}
+.arr{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px 0}
+.cell{display:flex;flex-direction:column;align-items:center;gap:2px}
+.cell .idx{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.cell .box{width:58px;height:58px;display:flex;align-items:center;justify-content:center;border:2px solid var(--line);border-radius:10px;background:var(--panel);font-family:var(--mono);font-size:22px;font-weight:600;transition:transform .2s,background .2s,border-color .2s}
+.cell .tag{font-size:12px;min-height:1.4em;color:var(--muted)}
+.cell.checked .box{background:var(--done-soft);color:var(--muted);border-style:dashed}
+.cell.cur .box{border-color:var(--cur);background:var(--cur-soft);color:var(--cur);transform:scale(1.1)}
+.cell.cur .tag{color:var(--cur);font-weight:600}
+.cell.found .box{border-color:var(--found);background:var(--found-soft);color:var(--found);transform:scale(1.12)}
+.cell.found .tag{color:var(--found);font-weight:600}
+.status{border-radius:8px;padding:10px 12px;margin:8px 0;font-weight:600;background:var(--accent-soft);border-left:5px solid var(--accent)}
+.status.found{background:var(--found-soft);border-left-color:var(--found);color:var(--found)}
+.status.notfound{background:var(--cur-soft);border-left-color:var(--cur);color:var(--cur)}
+.explain{margin:6px 0 0;min-height:3.4em}
+.controls{gap:8px}
+.controls button{flex:1 1 auto}
+.speed{display:flex;align-items:center;gap:6px;flex:1 1 200px;font-size:.92em;color:var(--muted)}
+.speed input{flex:1;min-width:80px}
+.stepno{font-family:var(--mono);font-size:.92em;color:var(--muted)}
+.vars td,.vars th{padding:4px 8px;font-size:.95em}
+.vars th{background:var(--accent-soft);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.88em;color:var(--muted);justify-content:center}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid var(--line);vertical-align:-2px;margin-right:4px}
+.legend .l-cur{border-color:var(--cur);background:var(--cur-soft)}
+.legend .l-found{border-color:var(--found);background:var(--found-soft)}
+.legend .l-checked{background:var(--done-soft);border-style:dashed}
+ol.code{list-style:none;margin:0;padding:8px 0;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-family:var(--mono);font-size:14px;overflow-x:auto}
+ol.code li{display:flex;gap:8px;padding:1px 10px;border-left:4px solid transparent}
+ol.code li .ln{color:var(--muted);min-width:1.6em;text-align:right;flex:none;user-select:none}
+ol.code li .tx{white-space:pre-wrap;word-break:break-word}
+ol.code li.hl{background:var(--hl);border-left-color:var(--hl-line);font-weight:600}
+.about p{margin:.4em 0}
+@media (max-width:520px){
+  main{padding:10px}
+  .card{padding:12px}
+  .cell .box{width:46px;height:46px;font-size:18px}
+  ol.code{font-size:12.5px}
+  .controls button{padding:8px 10px}
+}
+</style>
+</head>
+<body>
+<header class="top"><a href="../../">← コンピュータシステム 学習用Webアプリ一覧</a></header>
+<main>
+<h1>線形探索アルゴリズムの可視化</h1>
+<p class="lead muted">配列の先頭から1つずつ順番に「探している値と等しいか」を調べていく様子を、1ステップずつ確認できます。</p>
+
+<section class="card" aria-labelledby="h-input">
+  <h2 id="h-input" style="margin-top:0">入力</h2>
+  <div class="row" style="align-items:flex-end;gap:12px">
+    <label class="field"><span>探索値（探したい値）</span>
+      <div class="row"><input type="text" id="target" inputmode="numeric" value="3" autocomplete="off">
+      <button type="button" class="secondary" id="btnPick">配列から選ぶ</button></div>
+    </label>
+    <label class="field" style="flex-basis:320px"><span>配列の値（カンマ区切り・1〜12個の整数）</span>
+      <div class="row"><input type="text" id="arrIn" value="1,3,7,2,9,5" placeholder="例: 1,3,7,2,9,5" autocomplete="off">
+      <button type="button" class="secondary" id="btnRand">ランダム生成</button></div>
+    </label>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button type="button" id="btnStart">この内容で探索を準備</button>
+    <span class="muted">入力を変えたら押してください。</span>
+  </div>
+  <p id="msg" class="err" role="alert" style="margin:.4em 0 0"></p>
+</section>
+
+<section class="card" aria-labelledby="h-vis">
+  <h2 id="h-vis" style="margin-top:0">探索の様子</h2>
+  <div class="arr" id="arr" aria-label="配列"></div>
+  <div class="legend"><span><i class="l-cur"></i>いま比べている要素</span><span><i class="l-checked"></i>比べ終わった要素</span><span><i class="l-found"></i>見つかった要素</span></div>
+  <div id="status" class="status" aria-live="polite">準備中…</div>
+  <p class="explain" id="explain"></p>
+  <div class="row controls">
+    <button type="button" class="secondary" id="btnFirst">⏮ 最初から</button>
+    <button type="button" class="secondary" id="btnPrev">← 1つ戻す</button>
+    <button type="button" id="btnNext">1つ進める →</button>
+    <button type="button" class="secondary" id="btnPlay">▶ 自動再生</button>
+  </div>
+  <div class="row" style="margin-top:8px;justify-content:space-between">
+    <label class="speed">速さ <input type="range" id="speed" min="1" max="5" value="3" aria-label="自動再生の速さ"> <span id="speedLbl">ふつう</span></label>
+    <span class="stepno" id="stepNo"></span>
+  </div>
+  <div class="table-wrap" style="margin-top:10px">
+    <table class="vars" aria-label="変数の値">
+      <tr><th>長さ</th><th>繰り返し数</th><th>探索対象[繰り返し数]</th><th>探索値</th><th>比較回数</th><th>探索値の場所</th></tr>
+      <tr id="varRow"><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h-code">
+  <h2 id="h-code" style="margin-top:0">線形探索の疑似コード</h2>
+  <p class="muted" style="margin-top:0">いま実行している行が黄色で表示されます。</p>
+  <ol class="code" id="code"></ol>
+  <p class="muted">※ 8行目「繰り返し数 = 繰り返し数 + 1」は、繰り返しのたびに次の要素へ進むことを明示するために書き加えた行です。</p>
+</section>
+
+<section class="card about" aria-labelledby="h-about">
+  <h2 id="h-about" style="margin-top:0">線形探索アルゴリズムについて</h2>
+  <p><b>動作原理：</b>配列の最初の要素から順番に、探索値と等しいかどうかを比べます。等しい要素が見つかればその位置（インデックス）を答えにして終了し、最後まで見つからなければ「ない」と判断します。</p>
+  <p><b>比較回数：</b>要素数を n とすると、先頭で見つかれば1回（最良）、末尾で見つかるか見つからなければ n 回（最悪）です。</p>
+  <p><b>時間計算量：</b>O(n)。データが2倍になると、最悪の比較回数も2倍になります。</p>
+  <p><b>特徴：</b>しくみが単純で、配列が並べ替え（ソート）されていなくても使えます。同じ値が複数あるときは、先頭に近いほうが見つかります。</p>
+  <p class="muted">配列のインデックス（添字）は 0 から数えます。要素数が6なら、インデックスは 0〜5 です。</p>
+</section>
+</main>
+<footer>授業「コンピュータシステム」の学習用Webアプリです。不具合や間違いがあれば講師までご連絡ください。</footer>
+<script>
+// ==LOGIC==
+var CODE = [
+  "関数 線形探索(配列 探索対象, 整数 探索値){",
+  "　　整数 長さ = 配列の要素数を取得する関数（探索対象）",
+  "　　整数 繰り返し数 = 0",
+  "　　（長さ）回だけ繰り返す{",
+  "　　　　もし（ 探索対象[繰り返し数] が 探索値 と等しい ）とき{",
+  "　　　　　　整数 探索値の場所 = 繰り返し数",
+  "　　　　　　プログラムを終了",
+  "　　　　}",
+  "　　　　繰り返し数 = 繰り返し数 + 1",
+  "　　}",
+  "　　繰り返しが終了したら，探したい値はないと判断する",
+  "}"
+];
+function normNum(s){
+  return String(s).replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);})
+    .replace(/[－ー−‐]/g,'-').replace(/＋/g,'+').trim();
+}
+// returns integer or null
+function parseIntStrict(s){
+  var t = normNum(s);
+  if(!/^[-+]?\d{1,3}$/.test(t)) return null;
+  return parseInt(t,10);
+}
+// returns {ok:true, values} or {ok:false, error}
+function parseArray(s, minLen, maxLen){
+  var parts = normNum(s).split(/[,、，\s]+/).filter(function(p){return p!=='';});
+  if(parts.length<minLen || parts.length>maxLen) return {ok:false,error:'配列は '+minLen+'〜'+maxLen+' 個の整数をカンマ区切りで入力してください（いまは '+parts.length+' 個）。'};
+  var v=[];
+  for(var i=0;i<parts.length;i++){
+    var x=parseIntStrict(parts[i]);
+    if(x===null) return {ok:false,error:'「'+parts[i]+'」は整数として読めません。-999〜999 の整数を入力してください。'};
+    v.push(x);
+  }
+  return {ok:true,values:v};
+}
+// Build all steps of linear search. Each step is a full snapshot.
+function linearSteps(arr, t){
+  var n = arr.length, steps = [];
+  steps.push({lines:[0,1,2], cur:-1, checkedUpTo:-1, found:-1, i:0, comps:0, kind:'info',
+    status:'探索を始めます',
+    text:'配列の長さは '+n+' です。繰り返し数を 0 にして、探索値 '+t+' を先頭から探します。'});
+  for(var i=0;i<n;i++){
+    var v = arr[i], comps = i+1;
+    if(v===t){
+      steps.push({lines:[3,4], cur:i, checkedUpTo:i-1, found:-1, i:i, comps:comps, kind:'info',
+        status:'インデックス '+i+'：'+v+' ＝ '+t+'（一致！）',
+        text:'探索対象['+i+'] の値 '+v+' と探索値 '+t+' を比べると、等しいです。'});
+      steps.push({lines:[5,6], cur:-1, checkedUpTo:i-1, found:i, i:i, comps:comps, kind:'found',
+        status:'値 '+t+' がインデックス '+i+' で見つかりました！',
+        text:'探索値の場所 = '+i+' として、プログラムを終了します。比較回数は '+comps+' 回でした（要素数 '+n+' のうち '+comps+' 個を調べました）。'});
+      return steps;
+    }
+    steps.push({lines:[3,4,8], cur:i, checkedUpTo:i-1, found:-1, i:i, comps:comps, kind:'info',
+      status:'インデックス '+i+'：'+v+' ≠ '+t+'（続行）',
+      text:'探索対象['+i+'] の値 '+v+' と探索値 '+t+' は等しくありません。'+
+        (i<n-1 ? '繰り返し数を '+(i+1)+' に増やして、次の要素へ進みます。' : '繰り返し数を '+(i+1)+' に増やすと、'+n+' 回の繰り返しが終わります。')});
+  }
+  steps.push({lines:[10], cur:-1, checkedUpTo:n-1, found:-1, i:n, comps:n, kind:'notfound',
+    status:'値 '+t+' は配列内に存在しません',
+    text:n+' 回の繰り返しがすべて終わっても見つからなかったので、探索値 '+t+' は配列の中にないと判断します。比較回数は '+n+' 回（最悪の場合）でした。'});
+  return steps;
+}
+// ==END LOGIC==
+
+(function(){
+  var $ = function(id){return document.getElementById(id);};
+  var arr = [1,3,7,2,9,5], target = 3, steps = [], idx = 0, timer = null;
+  var SPEEDS = [1800,1200,800,450,200], SPEED_LBL = ['とても遅い','遅い','ふつう','速い','とても速い'];
+
+  var code = $('code');
+  CODE.forEach(function(line,i){
+    var li=document.createElement('li');
+    li.innerHTML='<span class="ln">'+i+'</span><span class="tx"></span>';
+    li.querySelector('.tx').textContent=line;
+    code.appendChild(li);
+  });
+
+  function setMsg(s){ $('msg').textContent = s||''; }
+
+  function prepare(){
+    stop();
+    var pa = parseArray($('arrIn').value,1,12);
+    if(!pa.ok){ setMsg(pa.error); return false; }
+    var t = parseIntStrict($('target').value);
+    if(t===null){ setMsg('探索値には -999〜999 の整数を入力してください。'); return false; }
+    setMsg('');
+    arr = pa.values; target = t;
+    $('arrIn').value = arr.join(',');
+    $('target').value = String(t);
+    steps = linearSteps(arr,target); idx = 0; render();
+    return true;
+  }
+
+  function render(){
+    var s = steps[idx], box = $('arr');
+    box.innerHTML='';
+    arr.forEach(function(v,i){
+      var c=document.createElement('div'); c.className='cell';
+      var tag='';
+      if(i===s.found){c.className+=' found'; tag='発見！';}
+      else if(i===s.cur){c.className+=' cur'; tag='比較中';}
+      else if(i<=s.checkedUpTo){c.className+=' checked'; tag='済';}
+      c.innerHTML='<span class="idx">['+i+']</span><span class="box"></span><span class="tag">'+tag+'</span>';
+      c.querySelector('.box').textContent=v;
+      box.appendChild(c);
+    });
+    var st=$('status'); st.className='status'+(s.kind==='info'?'':' '+s.kind); st.textContent=s.status;
+    $('explain').textContent=s.text;
+    $('stepNo').textContent='ステップ '+(idx+1)+' / '+steps.length;
+    [].forEach.call(code.children,function(li,i){ li.classList.toggle('hl', s.lines.indexOf(i)>=0); });
+    var curVal = (s.i<arr.length && idx>0) ? String(arr[s.i]) : '-';
+    var tds=$('varRow').children;
+    tds[0].textContent=arr.length;
+    tds[1].textContent=s.i;
+    tds[2].textContent=curVal;
+    tds[3].textContent=target;
+    tds[4].textContent=s.comps;
+    tds[5].textContent= s.found>=0 ? s.found : (s.kind==='notfound'?'なし':'-');
+    $('btnPrev').disabled = idx===0; $('btnFirst').disabled = idx===0;
+    $('btnNext').disabled = idx===steps.length-1;
+    $('btnPlay').disabled = idx===steps.length-1 && !timer;
+  }
+  function go(d){ var n=idx+d; if(n<0||n>=steps.length) return; idx=n; render(); }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} $('btnPlay').textContent='▶ 自動再生'; }
+  function play(){
+    if(timer){stop(); render(); return;}
+    if(idx>=steps.length-1) return;
+    $('btnPlay').textContent='⏸ 一時停止';
+    timer=setInterval(function(){ if(idx>=steps.length-1){stop();render();return;} go(1); }, SPEEDS[$('speed').value-1]);
+  }
+  $('btnStart').addEventListener('click',prepare);
+  $('btnNext').addEventListener('click',function(){stop();go(1);});
+  $('btnPrev').addEventListener('click',function(){stop();go(-1);});
+  $('btnFirst').addEventListener('click',function(){stop();idx=0;render();});
+  $('btnPlay').addEventListener('click',play);
+  $('speed').addEventListener('input',function(){
+    $('speedLbl').textContent=SPEED_LBL[this.value-1];
+    if(timer){stop();play();}
+  });
+  $('btnRand').addEventListener('click',function(){
+    var pa=parseArray($('arrIn').value,1,12), n=pa.ok?pa.values.length:6, v=[];
+    for(var i=0;i<n;i++) v.push(1+Math.floor(Math.random()*20));
+    $('arrIn').value=v.join(','); prepare();
+  });
+  $('btnPick').addEventListener('click',function(){
+    var pa=parseArray($('arrIn').value,1,12);
+    if(!pa.ok){setMsg(pa.error);return;}
+    $('target').value=pa.values[Math.floor(Math.random()*pa.values.length)]; prepare();
+  });
+  ['arrIn','target'].forEach(function(id){
+    $(id).addEventListener('keydown',function(e){ if(e.key==='Enter'){e.preventDefault();prepare();} });
+  });
+  document.addEventListener('keydown',function(e){
+    var tg=e.target&&e.target.tagName; if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA'||tg==='BUTTON') return;
+    if(e.key==='ArrowRight'){stop();go(1);} else if(e.key==='ArrowLeft'){stop();go(-1);}
+  });
+  prepare();
+})();
+</script>
+</body>
+</html>

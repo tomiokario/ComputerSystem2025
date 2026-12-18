@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10進数→2進数 変換（2で割り続ける方法）｜コンピュータシステム</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2430;--muted:#5b6575;--line:#d9dee5;--accent:#2457c5;--accent-soft:#e8eefb;--ok:#1d7a46;--warn:#b25b00;--err:#b42318;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+--sans:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1a2029;--ink:#e3e8ef;--muted:#9aa5b4;--line:#2c3542;--accent:#7aa2ff;--accent-soft:#1f2a40;--ok:#4cc38a;--warn:#f0a24f;--err:#ff6b6b;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.7;font-size:16px}
+header.top{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header.top a{color:var(--accent);text-decoration:none;font-size:14px}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.4em 0}
+h2{font-size:1.15rem;margin:1.2em 0 .4em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;font-size:16px}
+input[type=text],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+button{padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted);font-size:.92em}
+.err{color:var(--err)}
+.ok{color:var(--ok)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse}
+th,td{border:1px solid var(--line);padding:4px 10px;text-align:center}
+footer{max-width:960px;margin:24px auto;padding:0 16px 24px;color:var(--muted);font-size:13px}
+
+/* page-specific */
+.card h2:first-child{margin-top:0}
+.lead{margin:.2em 0 .6em}
+#num{width:12em;max-width:100%;font-family:var(--mono)}
+.examples button{padding:4px 10px;font-size:14px}
+label.check{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+#msg{min-height:1.7em;margin:.4em 0 0}
+.q{color:var(--warn);font-weight:700}
+.r{color:var(--accent);font-weight:700}
+.result-line{font-size:1.25rem;word-break:break-all}
+.result-line sub{font-size:.65em;color:var(--muted)}
+.bits{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.bits span{display:inline-block;min-width:2em;padding:4px 0;text-align:center;border:2px solid var(--accent);border-radius:6px;font-family:var(--mono);font-size:1.3rem;font-weight:700;color:var(--accent);background:var(--accent-soft)}
+.bits span.gap{margin-left:10px}
+.step{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--bg)}
+.step .badge{flex:0 0 auto;width:2em;height:2em;border-radius:50%;background:var(--warn);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.step .body{min-width:0}
+.step .calc{font-family:var(--mono);font-size:1.1rem;margin-top:2px;word-break:break-all}
+.step .note{font-size:.92em;color:var(--muted)}
+.step.final{border-color:var(--ok)}
+.step.final .badge{background:var(--ok)}
+.anim{animation:slidein .35s ease both}
+@keyframes slidein{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.anim{animation:none}}
+.ladder{font-family:var(--mono);font-size:1.15rem;border-collapse:collapse;margin:4px 0}
+.ladder td{border:none;padding:1px 6px;text-align:right}
+.ladder td.div{color:var(--muted)}
+.ladder td.val{border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);min-width:3.5em}
+.ladder tr.last td.val{border-left:none;border-bottom:none}
+.ladder td.rem{text-align:left}
+.ladder td.arrow{color:var(--ok);font-weight:700;text-align:center}
+.weights td,.weights th{font-family:var(--mono)}
+.weights th{background:var(--accent-soft);font-weight:600}
+.sum{font-family:var(--mono);word-break:break-all}
+.hidden{display:none}
+ol.howto{padding-left:1.4em;margin:.3em 0}
+pre.ex{font-family:var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;margin:.4em 0}
+</style>
+</head>
+<body>
+<header class="top"><a href="../../">← コンピュータシステム 学習用Webアプリ一覧</a></header>
+<main>
+<h1>10進数→2進数 変換</h1>
+<p class="lead muted">「2で割り続けて、余りを下から読む」方法を、1ステップずつ確かめながら学びましょう。</p>
+
+<section class="card" aria-labelledby="h-in">
+  <h2 id="h-in">10進数を入力</h2>
+  <div class="row">
+    <input type="text" id="num" inputmode="numeric" autocomplete="off" placeholder="例: 25" aria-label="10進数（0〜65535の整数）">
+    <button type="button" id="go">変換開始</button>
+  </div>
+  <div class="row examples" style="margin-top:8px">
+    <span class="muted">例：</span>
+    <button type="button" class="secondary" data-v="13">13</button>
+    <button type="button" class="secondary" data-v="25">25</button>
+    <button type="button" class="secondary" data-v="100">100</button>
+    <button type="button" class="secondary" data-v="255">255</button>
+    <button type="button" class="secondary" data-v="0">0</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label class="check"><input type="checkbox" id="stepMode"> 1ステップずつ表示する（「次のステップ」ボタンで進む）</label>
+  </div>
+  <p class="muted" style="margin:.3em 0 0">0〜65535 の整数を入力できます。Enterキーでも変換できます。</p>
+  <p id="msg" role="status" aria-live="polite"></p>
+</section>
+
+<section class="card hidden" id="resultCard" aria-labelledby="h-res">
+  <h2 id="h-res">結果</h2>
+  <div class="result-line" id="resultLine"></div>
+  <div class="bits" id="bits" aria-hidden="true"></div>
+  <p class="muted" id="bitsNote" style="margin:.4em 0 0"></p>
+</section>
+
+<section class="card hidden" id="stepsCard" aria-labelledby="h-steps">
+  <h2 id="h-steps">変換手順</h2>
+  <p class="muted" style="margin:0">割られる数は<span class="q">オレンジ</span>、余りは<span class="r">青</span>で示しています。</p>
+  <div id="steps"></div>
+  <div class="row hidden" id="stepCtl">
+    <button type="button" id="next">次のステップ ▶</button>
+    <button type="button" class="secondary" id="showAll">すべて表示</button>
+    <span class="muted" id="stepCount"></span>
+  </div>
+</section>
+
+<section class="card hidden" id="ladderCard" aria-labelledby="h-ladder">
+  <h2 id="h-ladder">筆算（すだれ算）で書くと</h2>
+  <p class="muted" style="margin:0 0 6px">ノートではこのように書くと便利です。右側の余りを<strong>下から上へ</strong>読みます。</p>
+  <div class="table-wrap"><table class="ladder" id="ladder"></table></div>
+</section>
+
+<section class="card hidden" id="checkCard" aria-labelledby="h-check">
+  <h2 id="h-check">検算：2進数→10進数に戻してみよう</h2>
+  <p class="muted" style="margin:0 0 6px">各桁に「桁の重み（2のべき乗）」を掛けて足すと、元の10進数に戻ります。</p>
+  <div class="table-wrap"><table class="weights" id="weights"></table></div>
+  <p class="sum" id="sum"></p>
+</section>
+
+<section class="card" aria-labelledby="h-how">
+  <h2 id="h-how">変換方法の説明</h2>
+  <p style="margin:.2em 0"><strong>2で割り続ける方法</strong>（10進数の整数を2進数に直す基本の方法）</p>
+  <ol class="howto">
+    <li>10進数を 2 で割り、<strong>商</strong>と<strong>余り</strong>（0 か 1）を書きます。</li>
+    <li>出てきた商を、さらに 2 で割ります。</li>
+    <li>商が <strong>0</strong> になるまでくり返します。</li>
+    <li>余りを<strong>最後（下）から最初（上）へ</strong>順に並べると、2進数になります。</li>
+  </ol>
+  <p style="margin:.6em 0 .2em">例：25 を2進数にする</p>
+<pre class="ex">25 ÷ 2 = 12 余り 1   ↑
+12 ÷ 2 =  6 余り 0   │
+ 6 ÷ 2 =  3 余り 0   │ 下から読む
+ 3 ÷ 2 =  1 余り 1   │
+ 1 ÷ 2 =  0 余り 1   │
+→ 25 = 11001（2進数）</pre>
+  <p style="margin:.6em 0 .2em"><strong>なぜ下から読むの？</strong></p>
+  <p style="margin:0">最初の割り算の余りは「2で割り切れるかどうか」、つまり 2<sup>0</sup>=1 の位（いちばん右の桁）を表します。次の余りは 2<sup>1</sup>=2 の位、その次は 2<sup>2</sup>=4 の位…と、割るたびに1つ上の位が決まっていきます。だから、最後に出た余りが最上位（いちばん左）の桁になります。</p>
+  <p class="muted" style="margin:.6em 0 0">0 は特別な場合で、2進数でも 0 です。</p>
+</section>
+</main>
+<footer>授業「コンピュータシステム」の学習用Webアプリです。不具合や間違いがあれば講師までご連絡ください。</footer>
+<script>
+// ==pure-start==
+const MAX = 65535;
+const DIGITS = '0123456789ABCDEF';
+function toHalfWidth(s){
+  return String(s).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/[－−]/g, '-').replace(/[．]/g, '.').replace(/[＋]/g, '+').replace(/[，]/g, ',').replace(/\u3000/g, ' ');
+}
+function parseDecInput(raw, max){
+  const s = toHalfWidth(raw).trim().replace(/,/g, '');
+  if (s === '') return { ok:false, error:'数値を入力してください。' };
+  if (/^-\s*[\d.]/.test(s)) return { ok:false, error:'負の数は扱えません。0以上の整数を入力してください。' };
+  if (/^\+?(\d+\.\d*|\.\d+)$/.test(s)) return { ok:false, error:'小数は扱えません。整数を入力してください。' };
+  if (!/^\+?\d+$/.test(s)) return { ok:false, error:'半角数字（0〜9）だけで整数を入力してください。' };
+  const v = Number(s.replace(/^\+/, ''));
+  if (!(v <= max)) return { ok:false, error: max + ' 以下の整数を入力してください。' };
+  return { ok:true, value:v };
+}
+function divisionSteps(n, base){
+  const steps = [];
+  let x = n;
+  while (x > 0){
+    const q = Math.floor(x / base), r = x % base;
+    steps.push({ dividend:x, quotient:q, remainder:r });
+    x = q;
+  }
+  return steps;
+}
+function convertBase(n, base){
+  if (n === 0) return '0';
+  return divisionSteps(n, base).map(s => DIGITS[s.remainder]).reverse().join('');
+}
+// ==pure-end==
+
+const $ = id => document.getElementById(id);
+const BASE = 2;
+let state = null; // {n, steps, items:[html...], shown}
+
+function setMsg(text, cls){ const m = $('msg'); m.textContent = text; m.className = cls || ''; }
+function show(id, on){ $(id).classList.toggle('hidden', !on); }
+
+function buildStepItems(n, steps){
+  const items = [];
+  if (n === 0){
+    items.push({ final:true, text:'0 は特別な場合です。2で割る必要はなく、2進数でも 0 になります。', calc:'0<sub>(10)</sub> = 0<sub>(2)</sub>' });
+    return items;
+  }
+  steps.forEach((s, i) => {
+    const text = i === 0 ? `<span class="q">${s.dividend}</span> を 2 で割ります。` : `商の <span class="q">${s.dividend}</span> を 2 で割ります。`;
+    const calc = `<span class="q">${s.dividend}</span> ÷ 2 = ${s.quotient} 余り <span class="r">${s.remainder}</span>`;
+    let note = '';
+    if (s.quotient === 0) note = '商が 0 になったので、割り算はここで終わりです。';
+    items.push({ text, calc, note });
+  });
+  const ans = convertBase(n, BASE);
+  const remsBottomUp = steps.map(s => s.remainder).reverse();
+  items.push({
+    final:true,
+    text:'余りを<strong>下から上へ</strong>順に並べると2進数になります。',
+    calc:`${remsBottomUp.map(r => `<span class="r">${r}</span>`).join(' ')} → <strong>${ans}</strong> ← これが答え！`
+  });
+  return items;
+}
+
+function stepHTML(item, idx, delay){
+  return `<div class="step${item.final ? ' final' : ''}${delay != null ? ' anim' : ''}"${delay != null ? ` style="animation-delay:${delay}s"` : ''}>
+    <div class="badge">${item.final ? '✓' : idx + 1}</div>
+    <div class="body"><div>${item.text}</div><div class="calc">${item.calc}</div>${item.note ? `<div class="note">${item.note}</div>` : ''}</div></div>`;
+}
+
+function renderSteps(animateAll){
+  const st = state; if (!st) return;
+  const wrap = $('steps');
+  if (animateAll){
+    wrap.innerHTML = st.items.map((it, i) => stepHTML(it, i, Math.min(i * 0.15, 3))).join('');
+  } else {
+    wrap.innerHTML = st.items.slice(0, st.shown).map((it, i) => stepHTML(it, i, i === st.shown - 1 ? 0 : null)).join('');
+  }
+  const done = st.shown >= st.items.length;
+  show('stepCtl', !done);
+  $('stepCount').textContent = done ? '' : `${st.shown} / ${st.items.length} ステップ`;
+  show('resultCard', done); show('ladderCard', done && st.n > 0); show('checkCard', done && st.n > 0);
+}
+
+function renderResult(){
+  const { n } = state;
+  const ans = convertBase(n, BASE);
+  $('resultLine').innerHTML = `<span class="mono">${n}</span><sub>(10)</sub> = <span class="mono"><strong>${ans}</strong></span><sub>(2)</sub>`;
+  // bits with a small gap every 4 digits from the right
+  const len = ans.length;
+  $('bits').innerHTML = ans.split('').map((b, i) => `<span class="${i > 0 && (len - i) % 4 === 0 ? 'gap' : ''}">${b}</span>`).join('');
+  $('bitsNote').textContent = n === 0 ? '' : `${len} 桁（${len} ビット）の2進数です。` + (len > 4 ? '右から4桁ずつ区切ると読みやすくなります。' : '');
+}
+
+function renderLadder(){
+  const { steps } = state;
+  let rows = '';
+  steps.forEach((s, i) => {
+    const rem = i === 0 ? '' : `… <span class="r">${steps[i - 1].remainder}</span>`;
+    rows += `<tr><td class="div">2 )</td><td class="val">${s.dividend}</td><td class="rem">${rem}</td></tr>`;
+  });
+  const last = steps[steps.length - 1];
+  rows += `<tr class="last"><td class="div"></td><td class="val">${last.quotient}</td><td class="rem">… <span class="r">${last.remainder}</span></td></tr>`;
+  rows += `<tr><td></td><td></td><td class="arrow">↑ 下から読む → ${convertBase(state.n, BASE)}</td></tr>`;
+  $('ladder').innerHTML = rows;
+}
+
+function renderCheck(){
+  const ans = convertBase(state.n, BASE);
+  const len = ans.length;
+  let h1 = '<tr><th>位</th>', h2 = '<tr><th>重み</th>', h3 = '<tr><th>2進数</th>';
+  const terms = [];
+  for (let i = 0; i < len; i++){
+    const p = len - 1 - i, w = Math.pow(2, p), b = ans[i];
+    h1 += `<td>2<sup>${p}</sup></td>`; h2 += `<td>${w}</td>`; h3 += `<td class="r">${b}</td>`;
+    terms.push(`${b}×${w}`);
+  }
+  $('weights').innerHTML = h1 + '</tr>' + h2 + '</tr>' + h3 + '</tr>';
+  const total = ans.split('').reduce((acc, b, i) => acc + Number(b) * Math.pow(2, len - 1 - i), 0);
+  $('sum').innerHTML = `${terms.join(' + ')} = <strong>${total}</strong> ` + (total === state.n ? '<span class="ok">✓ 元の数と一致しました</span>' : '<span class="err">一致しません</span>');
+}
+
+function start(){
+  const p = parseDecInput($('num').value, MAX);
+  if (!p.ok){
+    setMsg(p.error, 'err');
+    state = null;
+    ['resultCard','stepsCard','ladderCard','checkCard'].forEach(id => show(id, false));
+    return;
+  }
+  const n = p.value;
+  const steps = divisionSteps(n, BASE);
+  const items = buildStepItems(n, steps);
+  const stepMode = $('stepMode').checked;
+  state = { n, steps, items, shown: stepMode ? 1 : items.length };
+  setMsg(`${n} を2進数に変換しました。`, 'ok');
+  renderResult();
+  if (n > 0){ renderLadder(); renderCheck(); }
+  show('stepsCard', true);
+  renderSteps(!stepMode);
+  const target = stepMode ? $('stepsCard') : $('resultCard');
+  if (target && typeof target.scrollIntoView === 'function') target.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+$('go').addEventListener('click', start);
+$('num').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); start(); } });
+document.querySelectorAll('.examples button').forEach(b => b.addEventListener('click', () => { $('num').value = b.dataset.v; start(); }));
+$('next').addEventListener('click', () => { if (!state || state.shown >= state.items.length) return; state.shown++; renderSteps(false); });
+$('showAll').addEventListener('click', () => { if (!state) return; state.shown = state.items.length; renderSteps(false); });
+$('num').focus();
+</script>
+</body>
+</html>

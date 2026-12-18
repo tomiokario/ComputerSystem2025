@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2進数加算学習アプリ｜コンピュータシステム</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2430;--muted:#5b6575;--line:#d9dee5;--accent:#2457c5;--accent-soft:#e8eefb;--ok:#1d7a46;--warn:#b25b00;--err:#b42318;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+--sans:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1a2029;--ink:#e3e8ef;--muted:#9aa5b4;--line:#2c3542;--accent:#7aa2ff;--accent-soft:#1f2a40;--ok:#4cc38a;--warn:#f0a24f;--err:#ff6b6b;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.7;font-size:16px}
+header.top{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header.top a{color:var(--accent);text-decoration:none;font-size:14px}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.4em 0}
+h2{font-size:1.15rem;margin:1.2em 0 .4em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;font-size:16px}
+input[type=text],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+button{padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted);font-size:.92em}
+.err{color:var(--err)}
+.ok{color:var(--ok)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse}
+th,td{border:1px solid var(--line);padding:4px 10px;text-align:center}
+footer{max-width:960px;margin:24px auto;padding:0 16px 24px;color:var(--muted);font-size:13px}
+.sub{margin-top:-.3em}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.rules .box{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:var(--bg)}
+.rules p{margin:.2em 0}
+.carry-txt{color:var(--err);font-weight:bold}
+label.f{display:block;font-size:.92em;color:var(--muted);margin-bottom:2px}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.inputs input{width:100%;font-family:var(--mono);letter-spacing:.08em}
+table.hissan{margin:8px 0;font-family:var(--mono);font-size:1.25rem}
+table.hissan td,table.hissan th{border:none;padding:2px 7px;min-width:1.6em}
+table.hissan th{font-family:var(--sans);font-size:.75rem;color:var(--muted);font-weight:normal;text-align:right;white-space:nowrap;padding-right:10px}
+table.hissan tr.carry td{color:var(--err);font-size:.85rem;height:1.4em}
+table.hissan tr.res td{border-top:2px solid var(--ink);font-weight:bold;color:var(--accent)}
+table.hissan tr.res th{border-top:2px solid transparent}
+table.hissan td.cur{background:var(--accent-soft);border-radius:4px}
+table.hissan td.dec{font-family:var(--sans);font-size:.85rem;color:var(--muted);text-align:left;padding-left:14px;white-space:nowrap}
+table.hissan tr.res td.dec{border-top:none;font-weight:normal}
+.steps{margin:8px 0 0;padding:0;list-style:none}
+.steps li{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0;background:var(--bg)}
+.steps li.cur{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.steps li.hidden{display:none}
+.steps .lbl{font-size:.85em;color:var(--muted)}
+.fb{padding:8px 12px;border-radius:8px;margin-top:10px;font-weight:bold}
+.fb.ok{background:rgba(29,122,70,.12)}
+.fb.ng{background:rgba(180,35,24,.10);color:var(--err)}
+.fb.warn{background:rgba(178,91,0,.12);color:var(--warn)}
+.quiz-ans{font-family:var(--mono);font-size:1.1rem;width:12em;max-width:100%}
+.score{margin-left:auto}
+</style>
+</head>
+<body>
+<header class="top"><a href="../../">← コンピュータシステム 学習用Webアプリ一覧</a></header>
+<main>
+<h1>2進数加算学習アプリ</h1>
+<p class="muted sub">2進数のたし算を、10進数と同じ「筆算」で確かめてみましょう。</p>
+
+<section class="card">
+<h2>1. 2進数の加算の基本ルール</h2>
+<div class="rules">
+<div class="box">
+<p><b>1桁どうしの加算</b></p>
+<p class="mono">0 + 0 = 0</p>
+<p class="mono">0 + 1 = 1</p>
+<p class="mono">1 + 0 = 1</p>
+<p class="mono carry-txt">1 + 1 = 10 （繰り上がり）</p>
+</div>
+<div class="box">
+<p><b>下の桁から繰り上がりがあるとき</b></p>
+<p class="mono">1 + 0 + 1 = 10</p>
+<p class="mono carry-txt">1 + 1 + 1 = 11</p>
+<p class="muted">2桁の答えのうち、右の数字がその桁の結果、左の数字が次の桁への繰り上がりです。2になったら1つ上の桁へ繰り上げる点が、10になったら繰り上げる10進数との違いです。</p>
+</div>
+</div>
+</section>
+
+<section class="card">
+<h2>2. 筆算で計算する</h2>
+<div class="inputs">
+<div><label class="f" for="a">1つ目の2進数</label><input type="text" id="a" value="1011" placeholder="例: 1010" inputmode="numeric" autocomplete="off"></div>
+<div><label class="f" for="b">2つ目の2進数</label><input type="text" id="b" value="0110" placeholder="例: 0110" inputmode="numeric" autocomplete="off"></div>
+</div>
+<p id="calcErr" class="err" role="alert"></p>
+<div id="calcOut"></div>
+<div class="row" id="stepCtl" style="margin-top:8px">
+<button type="button" id="btnStep">1桁ずつ進める</button>
+<button type="button" class="secondary" id="btnAll">すべての手順を表示</button>
+<button type="button" class="secondary" id="btnReset">最初に戻す</button>
+</div>
+<ol class="steps" id="steps"></ol>
+</section>
+
+<section class="card">
+<h2>3. 練習問題</h2>
+<div class="row">
+<label for="qlen">桁数</label>
+<select id="qlen"><option value="r">ランダム（3〜7桁）</option><option value="4">4桁</option><option value="6">6桁</option><option value="8">8桁</option></select>
+<button type="button" id="btnNew">新しい問題</button>
+<span class="muted score" id="score">正解 0 / 0 問</span>
+</div>
+<div id="quiz" style="margin-top:8px"></div>
+<div class="row" style="margin-top:8px">
+<input type="text" id="ans" class="quiz-ans" placeholder="答えを入力" inputmode="numeric" autocomplete="off">
+<button type="button" id="btnCheck">答えをチェック</button>
+<button type="button" class="secondary" id="btnShowSol">解き方を見る</button>
+</div>
+<div id="fb"></div>
+<div id="sol"></div>
+</section>
+</main>
+<footer>授業「コンピュータシステム」の学習用Webアプリです。不具合や間違いがあれば講師までご連絡ください。</footer>
+<script>
+// ==LOGIC==
+var MAX_LEN = 32;
+function isBinary(s){ return /^[01]+$/.test(s); }
+// 2つの2進数文字列を筆算で加算する。steps[i] は右から i+1 桁目の計算。
+function addBinary(a, b){
+  var n = Math.max(a.length, b.length);
+  var A = a.padStart(n, '0'), B = b.padStart(n, '0');
+  var steps = [], c = 0, res = '';
+  for (var i = 0; i < n; i++){
+    var x = +A[n - 1 - i], y = +B[n - 1 - i];
+    var s = x + y + c, bit = s % 2, co = s >> 1;
+    steps.push({ pos: i + 1, x: x, y: y, cin: c, sum: s, bit: bit, cout: co });
+    res = bit + res; c = co;
+  }
+  if (c) res = '1' + res;
+  return { A: A, B: B, n: n, result: res, steps: steps, finalCarry: c };
+}
+function toDec(s){ return BigInt('0b' + s).toString(); }
+function normBin(s){ var t = s.replace(/^0+/, ''); return t === '' ? '0' : t; }
+function checkAnswer(ans, correct){
+  var t = ans.replace(/\s+/g, '');
+  if (!isBinary(t)) return 'invalid';
+  return normBin(t) === normBin(correct) ? 'ok' : 'ng';
+}
+// ==/LOGIC==
+
+var $ = function(id){ return document.getElementById(id); };
+function sumText(st){
+  var parts = st.x + ' + ' + st.y + (st.cin ? ' + 1（繰り上がり）' : '');
+  var bin = st.sum.toString(2);
+  return parts + ' = ' + st.sum + (st.sum >= 2 ? '（2進数で ' + bin + '）' : '');
+}
+// 筆算の表を作る。cur: 強調する桁（右から何桁目か, 0 なら強調なし）, shown: 表示済みの桁数
+function hissanHTML(r, cur, shown, withDec){
+  if (shown === undefined) shown = r.n + 1;
+  var cols = r.n + 1; // 先頭に最終繰り上がり用の列
+  function cell(posFromRight, txt){
+    var cls = (cur && posFromRight === cur) ? ' class="cur"' : '';
+    return '<td' + cls + '>' + txt + '</td>';
+  }
+  var h = '<div class="table-wrap"><table class="hissan"><tbody>';
+  // 繰り上がり行: 右から k 桁目の上に、k-1 桁目からの繰り上がりを書く
+  h += '<tr class="carry"><th>繰り上がり</th>';
+  for (var k = cols; k >= 1; k--){
+    var t = '';
+    if (k >= 2 && k - 1 <= shown){ var st = r.steps[k - 2]; if (st.cout) t = '1'; }
+    h += cell(k, t);
+  }
+  h += withDec ? '<td class="dec"></td>' : '';
+  h += '</tr>';
+  function numRow(label, s){
+    var row = '<tr><th>' + label + '</th>' + cell(cols, '');
+    for (var i = 0; i < s.length; i++) row += cell(s.length - i, s[i]);
+    return row + (withDec ? '<td class="dec">（10進数: ' + toDec(s) + '）</td>' : '') + '</tr>';
+  }
+  h += numRow('', r.A);
+  h += numRow('＋', r.B);
+  h += '<tr class="res"><th>結果</th>';
+  for (var k2 = cols; k2 >= 1; k2--){
+    var t2 = '';
+    if (k2 <= r.n && k2 <= shown) t2 = r.steps[k2 - 1].bit;
+    if (k2 === cols && shown > r.n && r.finalCarry) t2 = '1';
+    h += cell(k2, t2);
+  }
+  var done = shown > r.n;
+  h += withDec ? '<td class="dec">' + (done ? '（10進数: ' + toDec(r.result) + '）' : '') + '</td>' : '';
+  h += '</tr></tbody></table></div>';
+  return h;
+}
+function stepsHTML(r){
+  var h = '';
+  r.steps.forEach(function(st){
+    h += '<li><div class="lbl">ステップ ' + st.pos + '（右から ' + st.pos + ' 桁目）</div>' +
+      '<div class="mono">' + sumText(st) + '</div>' +
+      '<div>→ この桁の結果は <b>' + st.bit + '</b>' + (st.cout ? '、次の桁へ <b class="carry-txt">1</b> を繰り上げ' : '、繰り上がりなし') + '</div></li>';
+  });
+  h += '<li><div class="lbl">ステップ ' + (r.n + 1) + '（仕上げ）</div>' +
+    (r.finalCarry ? '<div>最上位の桁からの繰り上がり <b class="carry-txt">1</b> を、いちばん左に書き足します。桁数が1つ増えます。</div>'
+                  : '<div>最上位の桁からの繰り上がりはないので、これで完成です。</div>') +
+    '<div>答え: <b class="mono">' + r.result + '</b>（10進数で ' + toDec(r.A) + ' + ' + toDec(r.B) + ' = ' + toDec(r.result) + '）</div></li>';
+  return h;
+}
+
+var cur = null, shown = 0;
+function readInputs(){
+  var a = $('a').value.replace(/\s+/g, ''), b = $('b').value.replace(/\s+/g, '');
+  if (a === '' || b === '') return { err: '2つの2進数を入力してください。' };
+  if (!isBinary(a) || !isBinary(b)) return { err: '2進数は 0 と 1 だけで入力してください。' };
+  if (a.length > MAX_LEN || b.length > MAX_LEN) return { err: MAX_LEN + ' 桁以内で入力してください。' };
+  return { r: addBinary(a, b) };
+}
+function renderCalc(){
+  var x = readInputs();
+  var ctl = ['btnStep', 'btnAll', 'btnReset'];
+  if (x.err){
+    $('calcErr').textContent = x.err; $('calcOut').innerHTML = ''; $('steps').innerHTML = '';
+    ctl.forEach(function(id){ $(id).disabled = true; }); cur = null; return;
+  }
+  $('calcErr').textContent = '';
+  ctl.forEach(function(id){ $(id).disabled = false; });
+  var changed = !cur || cur.A !== x.r.A || cur.B !== x.r.B;
+  cur = x.r;
+  if (changed) shown = cur.n + 1; // 入力を変えたら全体を表示
+  draw();
+}
+function draw(){
+  if (!cur) return;
+  var hl = (shown >= 1 && shown <= cur.n) ? shown : 0;
+  $('calcOut').innerHTML = hissanHTML(cur, hl, shown, true);
+  $('steps').innerHTML = stepsHTML(cur);
+  var lis = $('steps').children;
+  for (var i = 0; i < lis.length; i++){
+    if (i + 1 > shown) lis[i].classList.add('hidden');
+    if (i + 1 === shown) lis[i].classList.add('cur');
+  }
+  $('btnStep').disabled = shown > cur.n;
+  $('btnStep').textContent = shown === 0 ? '1桁目から始める' : (shown >= cur.n ? '仕上げへ' : '次の桁へ');
+}
+$('a').addEventListener('input', renderCalc);
+$('b').addEventListener('input', renderCalc);
+$('btnStep').addEventListener('click', function(){ if (cur && shown <= cur.n){ shown++; draw(); } });
+$('btnAll').addEventListener('click', function(){ if (cur){ shown = cur.n + 1; draw(); } });
+$('btnReset').addEventListener('click', function(){ if (cur){ shown = 0; draw(); } });
+renderCalc();
+
+// 練習問題
+var q = null, nOk = 0, nTry = 0, answered = false;
+function randBin(len){
+  var s = '1';
+  for (var i = 1; i < len; i++) s += Math.random() < 0.5 ? '0' : '1';
+  return s;
+}
+function newQuestion(){
+  var v = $('qlen').value;
+  var la, lb;
+  if (v === 'r'){ la = 3 + Math.floor(Math.random() * 5); lb = 3 + Math.floor(Math.random() * 5); }
+  else { la = +v; lb = +v; }
+  var a = randBin(la), b = randBin(lb);
+  q = addBinary(a, b); answered = false;
+  var w = q.n + 1; // 繰り上がりで1桁増える分も含めた列数
+  function row(label, s){
+    return '<tr><th>' + label + '</th>' + s.padStart(w, ' ').split('').map(function(c){ return '<td>' + (c === ' ' ? '' : c) + '</td>'; }).join('') + '</tr>';
+  }
+  $('quiz').innerHTML = '<p class="muted" style="margin:0">次の2進数の加算をしましょう（答えは2進数で入力）。</p>' +
+    '<div class="table-wrap"><table class="hissan"><tbody>' + row('', a) + row('＋', b) +
+    '<tr class="res"><th></th>' + new Array(w + 1).join('<td>?</td>') + '</tr></tbody></table></div>';
+  $('ans').value = ''; $('fb').innerHTML = ''; $('sol').innerHTML = '';
+  $('btnCheck').disabled = false;
+}
+function checkQ(){
+  if (!q) return;
+  var res = checkAnswer($('ans').value, q.result);
+  if (res === 'invalid'){ $('fb').innerHTML = '<div class="fb warn">2進数（0 と 1）で答えを入力してください。</div>'; return; }
+  if (!answered){ nTry++; if (res === 'ok') nOk++; answered = true; }
+  $('score').textContent = '正解 ' + nOk + ' / ' + nTry + ' 問';
+  if (res === 'ok') $('fb').innerHTML = '<div class="fb ok ok">正解です！　答えは ' + q.result + '（10進数で ' + toDec(q.result) + '）です。</div>';
+  else $('fb').innerHTML = '<div class="fb ng">不正解です。正解は <span class="mono">' + q.result + '</span> です。「解き方を見る」で筆算を確認しましょう。</div>';
+}
+$('btnNew').addEventListener('click', newQuestion);
+$('btnCheck').addEventListener('click', checkQ);
+$('ans').addEventListener('keydown', function(e){ if (e.key === 'Enter') checkQ(); });
+$('btnShowSol').addEventListener('click', function(){
+  if (!q) return;
+  if (!answered){ nTry++; answered = true; $('score').textContent = '正解 ' + nOk + ' / ' + nTry + ' 問'; }
+  $('sol').innerHTML = '<h3 style="font-size:1rem;margin:12px 0 0">解き方</h3>' + hissanHTML(q, 0, q.n + 1, true) + '<ol class="steps">' + stepsHTML(q) + '</ol>';
+});
+newQuestion();
+</script>
+</body>
+</html>

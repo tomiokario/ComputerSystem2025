@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPアドレス・サブネット計算機｜コンピュータシステム</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2430;--muted:#5b6575;--line:#d9dee5;--accent:#2457c5;--accent-soft:#e8eefb;--ok:#1d7a46;--warn:#b25b00;--err:#b42318;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+--sans:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1a2029;--ink:#e3e8ef;--muted:#9aa5b4;--line:#2c3542;--accent:#7aa2ff;--accent-soft:#1f2a40;--ok:#4cc38a;--warn:#f0a24f;--err:#ff6b6b;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.7;font-size:16px}
+header.top{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header.top a{color:var(--accent);text-decoration:none;font-size:14px}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.4em 0}
+h2{font-size:1.15rem;margin:1.2em 0 .4em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;font-size:16px}
+input[type=text],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+button{padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted);font-size:.92em}
+.err{color:var(--err)}
+.ok{color:var(--ok)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse}
+th,td{border:1px solid var(--line);padding:4px 10px;text-align:center}
+footer{max-width:960px;margin:24px auto;padding:0 16px 24px;color:var(--muted);font-size:13px}
+label.f{display:block;font-size:.92em;color:var(--muted);margin-bottom:2px}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.inputs input[type=text]{width:100%;font-family:var(--mono)}
+input[type=range]{width:100%}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.res .box{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+.res .box .k{font-size:.85em;color:var(--muted)}
+.res .box .v{font-family:var(--mono);font-size:1.25rem;font-weight:bold;word-break:break-all}
+.res .box.net{border-left:5px solid #7c3aed}
+.res .box.host{border-left:5px solid #ea580c}
+.res .box.cidr{border-left:5px solid var(--accent)}
+table.proc{font-family:var(--mono);font-size:.95rem}
+table.proc th{font-family:var(--sans);font-size:.82rem;font-weight:normal;text-align:left;white-space:nowrap;background:var(--bg)}
+table.proc td{text-align:left;white-space:nowrap}
+table.proc tr.out td,table.proc tr.out th{font-weight:bold}
+table.proc tr.out th{background:var(--accent-soft)}
+.bn{color:#7c3aed}
+.bh{color:#ea580c}
+@media (prefers-color-scheme:dark){.bn{color:#c4a5ff}.bh{color:#ffad6b}.res .box.net{border-left-color:#c4a5ff}.res .box.host{border-left-color:#ffad6b}}
+.legend span{display:inline-block;margin-right:14px}
+.errbox{border:1px solid var(--err);color:var(--err);border-radius:8px;padding:8px 12px;margin:10px 0}
+input.bad{border-color:var(--err)!important;background:rgba(180,35,24,.08)!important}
+.expl li{margin:.2em 0}
+.ref td,.ref th{text-align:left}
+</style>
+</head>
+<body>
+<header class="top"><a href="../../">← コンピュータシステム 学習用Webアプリ一覧</a></header>
+<main>
+<h1>IPアドレス・サブネット計算機</h1>
+<p class="muted">IPアドレスとサブネットマスクから、ネットワーク部とホスト部を求めます。</p>
+
+<section class="card">
+<h2>入力</h2>
+<div class="inputs">
+<div><label class="f" for="ip">IPアドレス（IPv4）</label><input type="text" id="ip" value="192.168.1.168" placeholder="例: 192.168.1.168" inputmode="decimal" autocomplete="off"></div>
+<div><label class="f" for="mask">サブネットマスク（255.255.255.0 の形か /24 の形）</label><input type="text" id="mask" value="255.255.255.0" placeholder="例: 255.255.255.0 または /24" inputmode="decimal" autocomplete="off"></div>
+</div>
+<div style="margin-top:10px"><label class="f" for="prefix">マスクの 1 の個数（CIDR のプレフィックス長）：<b id="prefixVal">24</b></label><input type="range" id="prefix" min="0" max="32" value="24"></div>
+<div class="row" style="margin-top:6px"><span class="muted">例：</span>
+<button type="button" class="secondary" data-ex="192.168.1.168,255.255.255.0">192.168.1.168 / 255.255.255.0</button>
+<button type="button" class="secondary" data-ex="192.168.10.100,/22">192.168.10.100/22</button>
+<button type="button" class="secondary" data-ex="10.1.2.3,255.0.0.0">10.1.2.3 / 255.0.0.0</button>
+</div>
+<div id="err"></div>
+</section>
+
+<div id="out">
+<section class="card">
+<h2>計算結果</h2>
+<div class="res">
+<div class="box net"><div class="k">ネットワーク部（IP AND マスク）</div><div class="v" id="rNet"></div></div>
+<div class="box host"><div class="k">ホスト部（IP AND (NOT マスク)）</div><div class="v" id="rHost"></div></div>
+<div class="box cidr"><div class="k">CIDR 表記</div><div class="v" id="rCidr"></div></div>
+</div>
+<p class="muted">※ 本講義では、マスクされた部分を 0 で埋めた結果を「ネットワーク部」「ホスト部」として表示します。</p>
+</section>
+
+<section class="card">
+<h2>計算過程（2進数）</h2>
+<p class="legend muted"><span class="bn">■ ネットワーク部のビット（上位 <b id="lgN">24</b> ビット）</span><span class="bh">■ ホスト部のビット（下位 <b id="lgH">8</b> ビット）</span></p>
+<div class="table-wrap"><table class="proc"><tbody id="proc"></tbody></table></div>
+<ol class="muted" style="margin:.6em 0 0 1.2em;padding:0">
+<li>IPアドレスとサブネットマスクを、オクテット（8ビット）ごとに2進数にします。</li>
+<li>ネットワーク部：IPアドレスとサブネットマスクの<b>論理積（AND）</b>を各ビットでとります。マスクが 0 の位置は 0 になります。</li>
+<li>ホスト部：サブネットマスクを<b>反転（NOT）</b>してから、IPアドレスとの論理積をとります。マスクが 1 の位置は 0 になります。</li>
+<li>結果を 8 ビットずつ10進数に戻します。</li>
+</ol>
+</section>
+
+<section class="card">
+<h2>参考：このネットワークの情報</h2>
+<div class="table-wrap"><table class="ref"><tbody id="ref"></tbody></table></div>
+<p class="muted">ネットワーク内で使える IP アドレスの数は、ホスト部のビット数 h から 2<sup>h</sup> 個です。ふつう、ホスト部がすべて 0 のアドレス（ネットワークアドレス）とすべて 1 のアドレス（ブロードキャストアドレス）は機器に割り当てないので、割り当てられる数は 2<sup>h</sup> − 2 になります。</p>
+</section>
+</div>
+
+<section class="card">
+<h2>解説</h2>
+<ul class="expl">
+<li><b>ネットワーク部</b>：計算機が所属するネットワークを示す部分。IPアドレス AND サブネットマスク で求めます。</li>
+<li><b>ホスト部</b>：そのネットワークの中で、どの計算機かを示す部分。IPアドレス AND (NOT サブネットマスク) で求めます。</li>
+<li><b>サブネットマスク</b>：ネットワーク部とホスト部を区別するための番号。上位に 1 が連続し、そのあとに 0 が連続する形です（例：255.255.252.0 → 11111111.11111111.11111100.00000000）。</li>
+<li><b>CIDR 表記</b>：IPアドレスの後ろに「/」とマスクの 1 の個数（ネットワーク部の桁数）を書く表記です。オクテットの区切りにとらわれず、好きな位置でネットワーク部とホスト部を分けられます（例：192.168.10.100/22 → マスク 255.255.252.0）。</li>
+<li>この計算機は IPv4 のみを扱います。</li>
+</ul>
+</section>
+</main>
+<footer>授業「コンピュータシステム」の学習用Webアプリです。不具合や間違いがあれば講師までご連絡ください。</footer>
+<script>
+// ==LOGIC==
+function toHalfWidth(s){
+  return String(s).replace(/[０-９．／]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[。、]/g, '.').trim();
+}
+// IPv4 文字列 → 32ビット符号なし整数
+function parseIPv4(raw, label){
+  var s = toHalfWidth(raw);
+  if (s === '') return { err: label + 'を入力してください。' };
+  var parts = s.split('.');
+  if (parts.length !== 4) return { err: label + 'は「.」で区切った 4 つの数（例：192.168.1.1）で入力してください。' };
+  var v = 0;
+  for (var i = 0; i < 4; i++){
+    if (!/^\d{1,3}$/.test(parts[i])) return { err: label + 'の ' + (i + 1) + ' 番目のオクテットが無効です（0～255 の整数で入力してください）。' };
+    var o = +parts[i];
+    if (o > 255) return { err: label + 'の ' + (i + 1) + ' 番目のオクテット（' + o + '）が 255 を超えています。' };
+    v = v * 256 + o;
+  }
+  return { value: v >>> 0 };
+}
+function maskFromPrefix(p){ return p === 0 ? 0 : (0xFFFFFFFF << (32 - p)) >>> 0; }
+// 連続する1の後に連続する0が続く形かを確認し、1の個数を返す（不正なら -1）
+function prefixFromMask(m){
+  for (var p = 0; p <= 32; p++) if (maskFromPrefix(p) === (m >>> 0)) return p;
+  return -1;
+}
+function parseMask(raw){
+  var s = toHalfWidth(raw);
+  if (s === '') return { err: 'サブネットマスクを入力してください。' };
+  var m = /^\/?(\d{1,2})$/.exec(s);
+  if (m){
+    var p = +m[1];
+    if (p > 32) return { err: 'プレフィックス長は 0～32 で入力してください。' };
+    return { prefix: p, value: maskFromPrefix(p) };
+  }
+  var r = parseIPv4(s, 'サブネットマスク');
+  if (r.err) return r;
+  var pp = prefixFromMask(r.value);
+  if (pp < 0) return { err: 'サブネットマスクの形式が無効です（2進数で、上位に 1 が連続し、そのあとに 0 が連続する形である必要があります）。' };
+  return { prefix: pp, value: r.value };
+}
+function toDotted(v){ return [24, 16, 8, 0].map(function(sh){ return (v >>> sh) & 255; }).join('.'); }
+function toBin32(v){ return (v >>> 0).toString(2).padStart(32, '0'); }
+function toBinDotted(v){ var b = toBin32(v); return b.slice(0, 8) + '.' + b.slice(8, 16) + '.' + b.slice(16, 24) + '.' + b.slice(24); }
+function subnetCalc(ipRaw, maskRaw){
+  var ip = parseIPv4(ipRaw, 'IPアドレス'), mk = parseMask(maskRaw);
+  var errs = [];
+  if (ip.err) errs.push({ field: 'ip', msg: ip.err });
+  if (mk.err) errs.push({ field: 'mask', msg: mk.err });
+  if (errs.length) return { errors: errs };
+  var m = mk.value, notM = (~m) >>> 0;
+  var net = (ip.value & m) >>> 0, host = (ip.value & notM) >>> 0;
+  var h = 32 - mk.prefix;
+  var total = Math.pow(2, h);
+  var bcast = (net | notM) >>> 0;
+  var usable, first = null, last = null;
+  if (h >= 2){ usable = total - 2; first = net + 1; last = bcast - 1; }
+  else usable = total; // /31 は2台を直結する特別な用途、/32 は1台だけを表す
+  return { ip: ip.value, mask: m, notMask: notM, prefix: mk.prefix, network: net, host: host,
+           hostBits: h, total: total, broadcast: bcast, usable: usable, first: first, last: last };
+}
+// ==/LOGIC==
+
+var $ = function(id){ return document.getElementById(id); };
+function colorBits(v, prefix){
+  var b = toBin32(v), h = '';
+  for (var i = 0; i < 32; i++){
+    if (i > 0 && i % 8 === 0) h += '.';
+    h += '<span class="' + (i < prefix ? 'bn' : 'bh') + '">' + b[i] + '</span>';
+  }
+  return h;
+}
+function render(){
+  var r = subnetCalc($('ip').value, $('mask').value);
+  $('ip').classList.remove('bad'); $('mask').classList.remove('bad');
+  if (r.errors){
+    $('err').innerHTML = '<div class="errbox"><b>エラー：</b><br>' + r.errors.map(function(e){ $(e.field).classList.add('bad'); return e.msg; }).join('<br>') + '</div>';
+    $('out').hidden = true;
+    return;
+  }
+  $('err').innerHTML = ''; $('out').hidden = false;
+  $('prefix').value = r.prefix; $('prefixVal').textContent = r.prefix;
+  $('rNet').textContent = toDotted(r.network);
+  $('rHost').textContent = toDotted(r.host);
+  $('rCidr').textContent = toDotted(r.ip) + '/' + r.prefix;
+  $('lgN').textContent = r.prefix; $('lgH').textContent = r.hostBits;
+  var rows = [
+    ['IPアドレス', r.ip, ''],
+    ['サブネットマスク', r.mask, ''],
+    ['NOT サブネットマスク', r.notMask, ''],
+    ['ネットワーク部 = IP AND マスク', r.network, 'out'],
+    ['ホスト部 = IP AND (NOT マスク)', r.host, 'out']
+  ];
+  $('proc').innerHTML = '<tr><th></th><th>2進数</th><th>10進数</th></tr>' + rows.map(function(x){
+    return '<tr class="' + x[2] + '"><th>' + x[0] + '</th><td>' + colorBits(x[1], r.prefix) + '</td><td>' + toDotted(x[1]) + '</td></tr>';
+  }).join('');
+  var ref = '<tr><th>サブネットマスクの 1 の個数</th><td>' + r.prefix + ' 個（ネットワーク部 ' + r.prefix + ' ビット、ホスト部 ' + r.hostBits + ' ビット）</td></tr>' +
+    '<tr><th>サブネットマスク</th><td class="mono">' + toDotted(r.mask) + '</td></tr>' +
+    '<tr><th>ネットワーク内のアドレスの数</th><td>2<sup>' + r.hostBits + '</sup> = ' + r.total.toLocaleString('ja-JP') + ' 個</td></tr>' +
+    '<tr><th>ネットワークアドレス（ホスト部が全部 0）</th><td class="mono">' + toDotted(r.network) + '</td></tr>' +
+    '<tr><th>ブロードキャストアドレス（ホスト部が全部 1）</th><td class="mono">' + toDotted(r.broadcast) + '</td></tr>';
+  if (r.hostBits >= 2){
+    ref += '<tr><th>機器に割り当てられるアドレス</th><td><span class="mono">' + toDotted(r.first) + ' ～ ' + toDotted(r.last) + '</span>（' + r.usable.toLocaleString('ja-JP') + ' 個）</td></tr>';
+  } else if (r.hostBits === 1){
+    ref += '<tr><th>機器に割り当てられるアドレス</th><td>/31 は 2 台を直接つなぐ特別な用途で、2 個とも使います。</td></tr>';
+  } else {
+    ref += '<tr><th>機器に割り当てられるアドレス</th><td>/32 はホスト部が 0 ビットで、1 台の機器だけを表します。</td></tr>';
+  }
+  $('ref').innerHTML = ref;
+}
+$('ip').addEventListener('input', render);
+$('mask').addEventListener('input', render);
+$('prefix').addEventListener('input', function(){
+  $('mask').value = toDotted(maskFromPrefix(+$('prefix').value));
+  render();
+});
+Array.prototype.forEach.call(document.querySelectorAll('[data-ex]'), function(b){
+  b.addEventListener('click', function(){
+    var p = b.getAttribute('data-ex').split(',');
+    $('ip').value = p[0]; $('mask').value = p[1]; render();
+  });
+});
+render();
+</script>
+</body>
+</html>

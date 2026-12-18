@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>コンピュータシステム 学習用Webアプリ</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2430;--muted:#5b6575;--line:#d9dee5;--accent:#2457c5;--accent-soft:#e8eefb;--ok:#1d7a46;--warn:#b25b00;--err:#b42318;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+--sans:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1a2029;--ink:#e3e8ef;--muted:#9aa5b4;--line:#2c3542;--accent:#7aa2ff;--accent-soft:#1f2a40;--ok:#4cc38a;--warn:#f0a24f;--err:#ff6b6b;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.7;font-size:16px}
+header.top{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header.top a{color:var(--accent);text-decoration:none;font-size:14px}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.4em 0}
+h2{font-size:1.15rem;margin:1.2em 0 .4em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;font-size:16px}
+input[type=text],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+button{padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted);font-size:.92em}
+.err{color:var(--err)}
+.ok{color:var(--ok)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse}
+th,td{border:1px solid var(--line);padding:4px 10px;text-align:center}
+footer{max-width:960px;margin:24px auto;padding:0 16px 24px;color:var(--muted);font-size:13px}
+
+ul.apps{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+ul.apps li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column}
+ul.apps a{color:var(--accent);font-weight:600;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+<h1>コンピュータシステム 学習用Webアプリ</h1>
+<p class="muted">授業「コンピュータシステム」のスライドで紹介しているWebアプリです。PC・タブレット・スマホのブラウザで動きます。</p>
+<h2>数の表し方（2進数・16進数）</h2>
+<ul class="apps">
+<li><a href="apps/dec-to-bin/">10進数→2進数の変換</a><span class="muted">2で割り続けて、余りを下から読む方法</span></li>
+<li><a href="apps/bin-hex/">2進数⇄16進数の変換</a><span class="muted">4桁ずつ区切って対応させる方法</span></li>
+<li><a href="apps/dec-to-hex/">10進数→16進数の変換</a><span class="muted">16で割り続けて、余りを下から読む方法</span></li>
+<li><a href="apps/color-code/">カラーコード</a><span class="muted">RGBの10進数と16進数の対応。検算にも使えます</span></li>
+</ul>
+<h2>2進数の計算</h2>
+<ul class="apps">
+<li><a href="apps/binary-addition/">2進数の加算</a><span class="muted">筆算と繰り上がりを1桁ずつ確かめる</span></li>
+<li><a href="apps/twos-complement-subtraction/">2の補数による減算</a><span class="muted">Bの2の補数を足して A−B を求める手順</span></li>
+<li><a href="apps/signed-subtraction/">符号付き2進数の減算</a><span class="muted">10進数で入力し、2の補数で計算する</span></li>
+</ul>
+<h2>論理とネットワーク</h2>
+<ul class="apps">
+<li><a href="apps/truth-table/">論理式の真理値表</a><span class="muted">論理式を入力すると真理値表を作る</span></li>
+<li><a href="apps/subnet/">IPアドレス・サブネット計算</a><span class="muted">ネットワーク部とホスト部を求める</span></li>
+</ul>
+<h2>アルゴリズム</h2>
+<ul class="apps">
+<li><a href="apps/linear-search/">線形探索</a><span class="muted">先頭から順に比べる様子を1手ずつ見る</span></li>
+<li><a href="apps/binary-search/">二分探索</a><span class="muted">探索範囲を半分ずつ狭める様子を見る</span></li>
+<li><a href="apps/hanoi/">ハノイの塔</a><span class="muted">再帰呼び出しの流れを1手ずつ見る</span></li>
+</ul>
+
+<p class="muted">スライド（PDF・PowerPoint）は <a href="https://github.com/tomiokario/ComputerSystem2025">GitHubのリポジトリ</a> にあります。</p>
+</main>
+<footer>不具合や間違いがあれば講師までご連絡ください。</footer>
+</body>
+</html>

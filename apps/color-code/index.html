@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>カラーコード学習（RGBの10進数と16進数）｜コンピュータシステム</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2430;--muted:#5b6575;--line:#d9dee5;--accent:#2457c5;--accent-soft:#e8eefb;--ok:#1d7a46;--warn:#b25b00;--err:#b42318;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+--sans:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1a2029;--ink:#e3e8ef;--muted:#9aa5b4;--line:#2c3542;--accent:#7aa2ff;--accent-soft:#1f2a40;--ok:#4cc38a;--warn:#f0a24f;--err:#ff6b6b;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.7;font-size:16px}
+header.top{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header.top a{color:var(--accent);text-decoration:none;font-size:14px}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.4em 0}
+h2{font-size:1.15rem;margin:1.2em 0 .4em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;font-size:16px}
+input[type=text],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+button{padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted);font-size:.92em}
+.err{color:var(--err)}
+.ok{color:var(--ok)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse}
+th,td{border:1px solid var(--line);padding:4px 10px;text-align:center}
+footer{max-width:960px;margin:24px auto;padding:0 16px 24px;color:var(--muted);font-size:13px}
+
+/* page-specific */
+:root{--cr:#d0342c;--cg:#1f8a4c;--cb:#2a6fdb}
+@media (prefers-color-scheme:dark){:root{--cr:#ff6b62;--cg:#4cc38a;--cb:#6fa4ff}}
+.card h2:first-child{margin-top:0}
+.lead{margin:.2em 0 .6em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.grid > .card{margin:0}
+@media (max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+.preview{height:180px;border-radius:10px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-size:1.4rem;font-weight:700;transition:background-color .15s;text-align:center;padding:8px}
+.preview small{font-size:.7em;font-weight:400}
+.ch{margin:10px 0}
+.ch .lab{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ch .name{font-weight:700}
+.ch.r .name{color:var(--cr)} .ch.g .name{color:var(--cg)} .ch.b .name{color:var(--cb)}
+.ch input[type=range]{width:100%;margin:4px 0 0}
+.ch.r input[type=range]{accent-color:var(--cr)} .ch.g input[type=range]{accent-color:var(--cg)} .ch.b input[type=range]{accent-color:var(--cb)}
+.ch input[type=text]{width:4.8em;text-align:right;font-family:var(--mono);padding:4px 8px}
+.ch .hexv{font-family:var(--mono);color:var(--muted);font-size:.92em}
+input.invalid{border-color:var(--err)!important;outline-color:var(--err)}
+.fieldmsg{min-height:1.5em;font-size:.9em;margin:2px 0 0}
+#hexIn{width:9em;font-family:var(--mono);text-transform:uppercase}
+input[type=color]{width:48px;height:40px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+.code{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}
+.code .lbl{min-width:10.5em;font-weight:600}
+.code output{font-family:var(--mono);font-size:1.2rem;font-weight:700;padding:4px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;word-break:break-all}
+.code button{padding:4px 12px;font-size:14px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;font-size:14px;background:transparent;color:var(--ink);border-color:var(--line)}
+.presets .sw{width:16px;height:16px;border-radius:4px;border:1px solid var(--line);display:inline-block}
+.conv th{background:var(--accent-soft);font-weight:600;white-space:nowrap}
+.conv td{font-family:var(--mono);white-space:nowrap}
+.conv td.nm{font-family:var(--sans);font-weight:700}
+.conv tr.r td.nm{color:var(--cr)} .conv tr.g td.nm{color:var(--cg)} .conv tr.b td.nm{color:var(--cb)}
+.conv td.calc{text-align:left}
+.conv .hx{font-weight:700}
+.hexsplit{font-family:var(--mono);font-size:1.3rem;font-weight:700;margin:4px 0 8px;display:flex;flex-wrap:wrap;gap:2px;align-items:baseline}
+.hexsplit span{padding:0 4px;border-radius:4px}
+.hexsplit .r{color:var(--cr)} .hexsplit .g{color:var(--cg)} .hexsplit .b{color:var(--cb)}
+.explain p,.explain ul{margin:.3em 0}
+pre.ex{font-family:var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;margin:.4em 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:var(--ok);color:#fff;padding:8px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw;font-size:14px;z-index:10}
+#toast.show{opacity:1;transform:translateX(-50%)}
+#toast.bad{background:var(--err)}
+</style>
+</head>
+<body>
+<header class="top"><a href="../../">← コンピュータシステム 学習用Webアプリ一覧</a></header>
+<main>
+<h1>カラーコード学習アプリ</h1>
+<p class="lead muted">RGBスライダーで色を作り、10進数（0〜255）と16進数（00〜FF）の関係を学びましょう。16進数2桁⇄10進数の検算にも使えます。</p>
+
+<div class="grid">
+  <section class="card" aria-labelledby="h-rgb">
+    <h2 id="h-rgb">RGBで色を作る</h2>
+    <div class="ch r">
+      <div class="lab"><label class="name" for="rR">Red（赤）</label><span><input type="text" id="nR" inputmode="numeric" aria-label="Redの10進数（0〜255）"> <span class="hexv" id="hR"></span></span></div>
+      <input type="range" id="rR" min="0" max="255" step="1">
+      <div class="fieldmsg err" id="eR"></div>
+    </div>
+    <div class="ch g">
+      <div class="lab"><label class="name" for="rG">Green（緑）</label><span><input type="text" id="nG" inputmode="numeric" aria-label="Greenの10進数（0〜255）"> <span class="hexv" id="hG"></span></span></div>
+      <input type="range" id="rG" min="0" max="255" step="1">
+      <div class="fieldmsg err" id="eG"></div>
+    </div>
+    <div class="ch b">
+      <div class="lab"><label class="name" for="rB">Blue（青）</label><span><input type="text" id="nB" inputmode="numeric" aria-label="Blueの10進数（0〜255）"> <span class="hexv" id="hB"></span></span></div>
+      <input type="range" id="rB" min="0" max="255" step="1">
+      <div class="fieldmsg err" id="eB"></div>
+    </div>
+    <p class="muted" style="margin:.2em 0 0">スライダーを動かすか、右の欄に 0〜255 の整数を入力してください。</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-prev">
+    <h2 id="h-prev">プレビュー</h2>
+    <div class="preview" id="preview" aria-live="polite"></div>
+    <div class="code"><span class="lbl">10進数表記（RGB）</span><output id="outRgb"></output><button type="button" class="secondary" id="copyRgb">コピー</button></div>
+    <div class="code"><span class="lbl">16進数表記（HEX）</span><output id="outHex"></output><button type="button" class="secondary" id="copyHex">コピー</button></div>
+  </section>
+</div>
+
+<section class="card" aria-labelledby="h-hexin">
+  <h2 id="h-hexin">カラーコード（16進数）から色を指定する</h2>
+  <div class="row">
+    <label for="hexIn">カラーコード：</label>
+    <input type="text" id="hexIn" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="#FF6496" aria-label="カラーコード（#RRGGBB）">
+    <label for="picker" class="muted">カラーピッカー：</label>
+    <input type="color" id="picker" aria-label="カラーピッカー">
+  </div>
+  <div class="fieldmsg" id="eHex"></div>
+  <p class="muted" style="margin:0">「#」はあってもなくてもかまいません。3桁の短縮形（例：#F80 → #FF8800）も使えます。入力すると、下の表で各色の16進数→10進数の計算を確認できます。</p>
+  <h2 style="font-size:1rem;margin-top:.8em">よく使う色</h2>
+  <div class="presets" id="presets"></div>
+</section>
+
+<section class="card" aria-labelledby="h-conv">
+  <h2 id="h-conv">10進数 ⇄ 16進数 の変換表</h2>
+  <div class="hexsplit" id="hexsplit" aria-hidden="true"></div>
+  <div class="table-wrap">
+    <table class="conv">
+      <thead><tr><th>色</th><th>10進数</th><th>16進数</th><th>10進→16進（16で割る）</th><th>検算 16進→10進</th><th>2進数（8ビット）</th></tr></thead>
+      <tbody id="convBody"></tbody>
+    </table>
+  </div>
+  <p class="muted" style="margin:.5em 0 0">16で割った<strong>商が上の桁</strong>、<strong>余りが下の桁</strong>になります。2進数8桁を4桁ずつに分けると、それぞれが16進数の1桁に対応します。</p>
+</section>
+
+<section class="card explain" aria-labelledby="h-exp">
+  <h2 id="h-exp">16進数とカラーコードの説明</h2>
+  <p><strong>RGB</strong>は光の三原色（Red・Green・Blue）です。画面の色は、この3色の明るさの組み合わせで表します。</p>
+  <ul>
+    <li>各色の明るさは <strong>0〜255</strong> の256段階です。256 = 2<sup>8</sup> なので、1色はちょうど <strong>8ビット（1バイト）</strong>で表せます。</li>
+    <li>8ビットは16進数で<strong>ちょうど2桁</strong>（00〜FF）です。そこで、3色を16進数2桁ずつ並べて <span class="mono">#RRGGBB</span> と書くのがカラーコードです。</li>
+    <li>16進数は 0〜9 と A〜F の16種類の記号を使います。A=10, B=11, C=12, D=13, E=14, F=15 です。</li>
+    <li>値が15以下のときは16進数で1桁になるので、先頭に 0 を付けて2桁にします（例：10 → 0A、0 → 00）。</li>
+    <li>表せる色の数は 256 × 256 × 256 = <strong>16,777,216色</strong>（約1677万色）です。</li>
+  </ul>
+  <p><strong>10進数 → 16進数（2桁）の求め方</strong></p>
+<pre class="ex">200 ÷ 16 = 12 余り 8
+上の桁 = 12 → C、下の桁 = 8 → 8   よって 200 = C8</pre>
+  <p><strong>16進数（2桁）→ 10進数の求め方</strong></p>
+<pre class="ex">C8 = C×16 + 8 = 12×16 + 8 = 192 + 8 = 200</pre>
+  <p class="muted">例：#FFFFFF は3色とも最大なので白、#000000 は3色とも0なので黒、#FF0000 は赤だけが最大なので赤になります。3色が同じ値（#808080 など）のときは灰色です。</p>
+</section>
+<div id="toast" role="status" aria-live="polite"></div>
+</main>
+<footer>授業「コンピュータシステム」の学習用Webアプリです。不具合や間違いがあれば講師までご連絡ください。</footer>
+<script>
+// ==pure-start==
+const DIGITS = '0123456789ABCDEF';
+function toHalfWidth(s){
+  return String(s).replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\u3000/g, ' ');
+}
+function parseByte(raw){
+  const s = toHalfWidth(raw).trim();
+  if (s === '') return { ok:false, error:'0〜255 の整数を入力してください。' };
+  if (!/^\d+$/.test(s)) return { ok:false, error:'半角数字（0〜9）の整数で入力してください。' };
+  const v = Number(s);
+  if (v > 255) return { ok:false, error:'255 以下にしてください（8ビットの最大値は255です）。' };
+  return { ok:true, value:v };
+}
+function toHex2(n){ return DIGITS[Math.floor(n / 16)] + DIGITS[n % 16]; }
+function rgbToHex(r, g, b){ return '#' + toHex2(r) + toHex2(g) + toHex2(b); }
+function parseHexColor(raw){
+  let s = toHalfWidth(raw).trim().toUpperCase();
+  if (s.startsWith('#')) s = s.slice(1);
+  if (s === '') return { ok:false, empty:true, error:'カラーコードを入力してください。' };
+  if (/[^0-9A-F]/.test(s)) return { ok:false, error:'使える文字は 0〜9 と A〜F だけです。' };
+  let short = false;
+  if (s.length === 3){ s = s.split('').map(c => c + c).join(''); short = true; }
+  if (s.length !== 6) return { ok:false, partial: s.length < 6, error:'6桁（#RRGGBB）か3桁（#RGB）で入力してください。' };
+  return { ok:true, short, hex:'#' + s, r:parseInt(s.slice(0, 2), 16), g:parseInt(s.slice(2, 4), 16), b:parseInt(s.slice(4, 6), 16) };
+}
+function byteParts(n){ const hi = Math.floor(n / 16), lo = n % 16; return { hi, lo, hiD:DIGITS[hi], loD:DIGITS[lo] }; }
+function textColorFor(r, g, b){
+  // relative luminance (sRGB) -> choose black or white text
+  const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const L = 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  return L > 0.179 ? '#000000' : '#FFFFFF';
+}
+// ==pure-end==
+
+const $ = id => document.getElementById(id);
+const CH = ['R', 'G', 'B'];
+const NAMES = { R:'Red（赤）', G:'Green（緑）', B:'Blue（青）' };
+const color = { R:255, G:100, B:150 };
+const PRESETS = [
+  ['赤', '#FF0000'], ['緑', '#00FF00'], ['青', '#0000FF'], ['黄', '#FFFF00'], ['シアン', '#00FFFF'], ['マゼンタ', '#FF00FF'],
+  ['白', '#FFFFFF'], ['黒', '#000000'], ['灰色', '#808080'], ['オレンジ', '#FF8800'], ['紫', '#800080'], ['水色', '#87CEEB']
+];
+
+$('presets').innerHTML = PRESETS.map(([n, h]) => `<button type="button" data-hex="${h}"><span class="sw" style="background:${h}"></span>${n} <span class="mono muted">${h}</span></button>`).join('');
+
+function updateAll(source){
+  const { R, G, B } = color;
+  const hex = rgbToHex(R, G, B);
+  CH.forEach(c => {
+    if (source !== 'range' + c) $('r' + c).value = color[c];
+    if (source !== 'num' + c){ $('n' + c).value = color[c]; $('n' + c).classList.remove('invalid'); $('e' + c).textContent = ''; }
+    $('h' + c).textContent = '= ' + toHex2(color[c]) + '₁₆';
+  });
+  if (source !== 'hexIn'){ $('hexIn').value = hex; $('hexIn').classList.remove('invalid'); $('eHex').textContent = ''; $('eHex').className = 'fieldmsg'; }
+  if (source !== 'picker') $('picker').value = hex.toLowerCase();
+  const pv = $('preview');
+  pv.style.backgroundColor = hex;
+  pv.style.color = textColorFor(R, G, B);
+  pv.innerHTML = `${hex}<small>rgb(${R}, ${G}, ${B})</small>`;
+  $('outRgb').textContent = `rgb(${R}, ${G}, ${B})`;
+  $('outHex').textContent = hex;
+  $('hexsplit').innerHTML = `<span>#</span><span class="r">${toHex2(R)}</span><span class="g">${toHex2(G)}</span><span class="b">${toHex2(B)}</span>`;
+  $('convBody').innerHTML = CH.map(c => {
+    const v = color[c], p = byteParts(v), h = toHex2(v);
+    const bin = v.toString(2).padStart(8, '0');
+    const notes = [p.hi, p.lo].filter((d, i, a) => d >= 10 && a.indexOf(d) === i).map(d => `${d}=${DIGITS[d]}`);
+    const note = notes.length ? ` <span class="muted">（${notes.join('、')}）</span>` : '';
+    return `<tr class="${c.toLowerCase()}"><td class="nm">${NAMES[c]}</td><td>${v}</td><td class="hx">${h}</td>` +
+      `<td class="calc">${v} ÷ 16 = ${p.hi} 余り ${p.lo} → <span class="hx">${h}</span>${note}</td>` +
+      `<td class="calc">${p.hiD}×16 + ${p.loD} = ${p.hi * 16} + ${p.lo} = ${v}</td>` +
+      `<td>${bin.slice(0, 4)} ${bin.slice(4)}</td></tr>`;
+  }).join('');
+}
+
+CH.forEach(c => {
+  $('r' + c).addEventListener('input', () => { color[c] = Number($('r' + c).value); updateAll('range' + c); });
+  $('n' + c).addEventListener('input', () => {
+    const p = parseByte($('n' + c).value);
+    if (!p.ok){ $('n' + c).classList.add('invalid'); $('e' + c).textContent = p.error; return; }
+    $('n' + c).classList.remove('invalid'); $('e' + c).textContent = '';
+    color[c] = p.value; updateAll('num' + c);
+  });
+  $('n' + c).addEventListener('blur', () => { $('n' + c).value = color[c]; $('n' + c).classList.remove('invalid'); $('e' + c).textContent = ''; });
+});
+
+$('hexIn').addEventListener('input', () => {
+  const p = parseHexColor($('hexIn').value);
+  const msg = $('eHex');
+  if (!p.ok){
+    $('hexIn').classList.toggle('invalid', !p.partial && !p.empty);
+    msg.className = 'fieldmsg ' + (p.partial || p.empty ? 'muted' : 'err');
+    msg.textContent = p.error;
+    return;
+  }
+  $('hexIn').classList.remove('invalid');
+  color.R = p.r; color.G = p.g; color.B = p.b;
+  updateAll('hexIn');
+  msg.className = 'fieldmsg ok';
+  msg.textContent = (p.short ? `短縮形を展開して ${p.hex} として扱いました。 ` : '') + `R=${p.r}, G=${p.g}, B=${p.b}`;
+});
+$('hexIn').addEventListener('blur', () => { if (!parseHexColor($('hexIn').value).ok) updateAll(''); });
+
+$('picker').addEventListener('input', () => {
+  const p = parseHexColor($('picker').value);
+  if (!p.ok) return;
+  color.R = p.r; color.G = p.g; color.B = p.b; updateAll('picker');
+});
+
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('button[data-hex]'); if (!b) return;
+  const p = parseHexColor(b.dataset.hex);
+  color.R = p.r; color.G = p.g; color.B = p.b; updateAll('');
+});
+
+let toastTimer = null;
+function toast(text, bad){
+  const t = $('toast');
+  t.textContent = text; t.className = 'show' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = bad ? 'bad' : ''; }, 2000);
+}
+function fallbackCopy(text){
+  try {
+    if (typeof document.execCommand !== 'function') return false;
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return !!ok;
+  } catch (e) { return false; }
+}
+function copyText(text){
+  const done = ok => toast(ok ? `コピーしました：${text}` : 'コピーできませんでした。表示を長押し（または選択）してコピーしてください。', !ok);
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function'){
+    navigator.clipboard.writeText(text).then(() => done(true), () => done(fallbackCopy(text)));
+  } else {
+    done(fallbackCopy(text));
+  }
+}
+$('copyRgb').addEventListener('click', () => copyText($('outRgb').textContent));
+$('copyHex').addEventListener('click', () => copyText($('outHex').textContent));
+
+updateAll('');
+</script>
+</body>
+</html>

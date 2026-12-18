@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>符号付き2進数の減算｜コンピュータシステム</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2430;--muted:#5b6575;--line:#d9dee5;--accent:#2457c5;--accent-soft:#e8eefb;--ok:#1d7a46;--warn:#b25b00;--err:#b42318;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+--sans:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif;}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1a2029;--ink:#e3e8ef;--muted:#9aa5b4;--line:#2c3542;--accent:#7aa2ff;--accent-soft:#1f2a40;--ok:#4cc38a;--warn:#f0a24f;--err:#ff6b6b;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.7;font-size:16px}
+header.top{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header.top a{color:var(--accent);text-decoration:none;font-size:14px}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:.4em 0}
+h2{font-size:1.15rem;margin:1.2em 0 .4em}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;font-size:16px}
+input[type=text],input[type=number],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+button{padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.secondary{background:transparent;color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted);font-size:.92em}
+.err{color:var(--err)}
+.ok{color:var(--ok)}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse}
+th,td{border:1px solid var(--line);padding:4px 10px;text-align:center}
+footer{max-width:960px;margin:24px auto;padding:0 16px 24px;color:var(--muted);font-size:13px}
+label.f{display:block;font-size:.92em;color:var(--muted);margin-bottom:2px}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.inputs input,.inputs select{width:100%}
+.live{margin-top:4px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.info .box{border-left:4px solid var(--accent);background:var(--accent-soft);padding:8px 12px;border-radius:0 8px 8px 0}
+.info .box p{margin:.25em 0}
+.step{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0;background:var(--bg)}
+.step h3{margin:0 0 6px;font-size:1rem}
+.step.hidden{display:none}
+.step.cur{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+table.bits{font-family:var(--mono);font-size:1.1rem;margin:6px 0}
+table.bits td,table.bits th{border:none;padding:1px 4px;min-width:1.5em}
+table.bits th{font-family:var(--sans);font-size:.8rem;color:var(--muted);font-weight:normal;text-align:right;white-space:nowrap;padding-right:10px}
+table.bits td.b{border:1px solid var(--line);background:var(--panel);border-radius:4px}
+table.bits td.sign{background:var(--accent-soft)}
+table.bits tr.carry td{color:var(--err);font-size:.8rem}
+table.bits tr.sum td.b{border-top:2px solid var(--ink);font-weight:bold}
+table.bits td.drop{color:var(--muted);text-decoration:line-through}
+table.bits td.note{font-family:var(--sans);font-size:.85rem;color:var(--muted);text-align:left;white-space:nowrap;padding-left:12px}
+table.bits tr.pos td{font-size:.7rem;color:var(--muted)}
+.notice{border:1px solid var(--warn);color:var(--warn);border-radius:8px;padding:6px 10px;margin:8px 0;font-size:.92em}
+.danger{border:2px solid var(--err);color:var(--err);border-radius:8px;padding:8px 12px;margin:8px 0}
+.conv{border-radius:8px;padding:8px 12px;margin:6px 0}
+.conv.neg{background:rgba(180,35,24,.08)}
+.conv.pos{background:rgba(29,122,70,.08)}
+.final{border:2px solid var(--ok);border-radius:10px;padding:12px 16px;margin-top:8px;text-align:center}
+.final .big{font-size:1.4rem;font-weight:bold;word-break:break-all}
+</style>
+</head>
+<body>
+<header class="top"><a href="../../">← コンピュータシステム 学習用Webアプリ一覧</a></header>
+<main>
+<h1>符号付き2進数の減算</h1>
+<p class="muted">2の補数を使って、引き算を「足し算」で計算するしくみを学びましょう。</p>
+
+<section class="card">
+<div class="info">
+<div class="box"><p><b>📊 符号付き整数の範囲</b></p><p id="rangeInfo"></p><p>最上位ビット（いちばん左）が符号を表します。0 なら正または 0、1 なら負です。</p></div>
+<div class="box"><p><b>💡 2の補数表現とは</b></p><p>負の数 −x を「x の全ビットを反転して 1 を加えた値」で表す方法です。n ビットでは 2<sup>n</sup> − x と同じ値になります。</p></div>
+<div class="box"><p><b>🔧 なぜ2の補数を使うのか</b></p><p>A − B = A + (−B) なので、B の 2 の補数を足せば減算になります。減算専用の回路を作らず、加算回路とビット反転だけで計算できます。</p></div>
+</div>
+</section>
+
+<section class="card">
+<h2>入力（10進数）</h2>
+<div class="inputs">
+<div><label class="f" for="a">被減数（引かれる数）</label><input type="text" id="a" value="10" inputmode="numeric" autocomplete="off"><div class="live mono" id="aBin"></div></div>
+<div><label class="f" for="b">減数（引く数）</label><input type="text" id="b" value="3" inputmode="numeric" autocomplete="off"><div class="live mono" id="bBin"></div></div>
+<div><label class="f" for="w">ビット幅</label><select id="w"><option value="4">4ビット</option><option value="8" selected>8ビット</option><option value="16">16ビット</option></select></div>
+</div>
+<p id="inErr" class="err" role="alert"></p>
+<div class="row">
+<button type="button" id="btnGo">計算開始</button>
+<label><input type="checkbox" id="oneByOne"> 1ステップずつ表示する</label>
+<button type="button" class="secondary" id="btnNext">次のステップ ▶</button>
+</div>
+<div class="row" style="margin-top:8px"><span class="muted">例：</span>
+<button type="button" class="secondary" data-ex="10,3">10 − 3</button>
+<button type="button" class="secondary" data-ex="3,10">3 − 10</button>
+<button type="button" class="secondary" data-ex="-5,-12">(−5) − (−12)</button>
+<button type="button" class="secondary" data-ex="100,-50">100 − (−50)（オーバーフローの例）</button>
+</div>
+</section>
+
+<section class="card" id="stepsCard" hidden>
+<h2>計算の手順</h2>
+<div id="steps"></div>
+</section>
+</main>
+<footer>授業「コンピュータシステム」の学習用Webアプリです。不具合や間違いがあれば講師までご連絡ください。</footer>
+<script>
+// ==LOGIC==
+function invertBits(s){ return s.replace(/[01]/g, function(c){ return c === '0' ? '1' : '0'; }); }
+function addBits(a, b){
+  var n = a.length, c = 0, s = '', carries = [0, 0];
+  for (var i = n - 1; i >= 0; i--){
+    var t = (+a[i]) + (+b[i]) + c;
+    s = (t % 2) + s; c = t >> 1; carries.push(c);
+  }
+  return { sum: s, carries: carries, carryOut: c };
+}
+function unsignedValue(s){ var v = 0; for (var i = 0; i < s.length; i++) v = v * 2 + (+s[i]); return v; }
+function signedValue(s){ var v = unsignedValue(s); return s[0] === '1' ? v - Math.pow(2, s.length) : v; }
+function range(n){ return { min: -Math.pow(2, n - 1), max: Math.pow(2, n - 1) - 1 }; }
+// 符号付き整数 v（範囲内）を n ビットの2の補数表現にする
+function toTwos(v, n){ var u = v < 0 ? v + Math.pow(2, n) : v; return u.toString(2).padStart(n, '0'); }
+function parseIntStrict(raw){
+  var s = String(raw).replace(/\s+/g, '').replace(/[−ー－]/g, '-').replace(/＋/g, '+');
+  s = s.replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+  if (!/^[+-]?\d+$/.test(s)) return null;
+  var v = parseInt(s, 10);
+  return v === 0 ? 0 : v; // -0 を 0 に
+}
+function signedSub(a, b, n){
+  var A = toTwos(a, n), B = toTwos(b, n);
+  var notB = invertBits(B), one = '1'.padStart(n, '0');
+  var add1 = addBits(notB, one), C = add1.sum;
+  var add2 = addBits(A, C), R = add2.sum;
+  var rg = range(n), exact = a - b;
+  var r = { A: A, B: B, notB: notB, one: one, add1: add1, C: C, add2: add2, R: R, n: n, a: a, b: b,
+            exact: exact, value: signedValue(R), overflow: exact < rg.min || exact > rg.max,
+            negBUnrepresentable: -b > rg.max };
+  if (R[0] === '1'){ r.notR = invertBits(R); r.add3 = addBits(r.notR, one); }
+  return r;
+}
+// ==/LOGIC==
+
+var $ = function(id){ return document.getElementById(id); };
+function cells(s, sign){ var h = ''; for (var i = 0; i < s.length; i++) h += '<td class="b' + (sign && i === 0 ? ' sign' : '') + '">' + s[i] + '</td>'; return h; }
+function row(label, s, note, sign, lead){ return '<tr><th>' + label + '</th>' + (lead ? '<td></td>' : '') + cells(s, sign) + (note ? '<td class="note">' + note + '</td>' : '') + '</tr>'; }
+function posRow(n, lead){ var h = '<tr class="pos"><th></th>' + (lead ? '<td></td>' : ''); for (var i = n - 1; i >= 0; i--) h += '<td>' + i + '</td>'; return h + '</tr>'; }
+function tbl(inner){ return '<div class="table-wrap"><table class="bits"><tbody>' + inner + '</tbody></table></div>'; }
+function addTable(x, y, lx, ly, r, ls, sign){
+  var n = x.length;
+  var h = '<tr class="carry"><th>繰り上がり</th><td>' + (r.carryOut ? '1' : '') + '</td>';
+  for (var k = n; k >= 1; k--) h += '<td>' + (k >= 2 && r.carries[k] ? '1' : '') + '</td>';
+  h += '</tr>' + row(lx, x, '', sign, true) + row('＋ ' + ly, y, '', sign, true);
+  h += '<tr class="sum"><th>' + ls + '</th><td class="' + (r.carryOut ? 'drop' : '') + '">' + (r.carryOut ? '1' : '') + '</td>' + cells(r.sum, sign) + '</tr>';
+  return tbl(h);
+}
+function neg(v){ return v < 0 ? '(' + v + ')' : String(v); }
+function weights(s){ var t = []; for (var i = 0; i < s.length; i++) if (s[i] === '1') t.push(Math.pow(2, s.length - 1 - i)); return t.length ? t.join(' + ') : '0'; }
+function liveBin(){
+  var n = +$('w').value, rg = range(n);
+  $('rangeInfo').innerHTML = n + ' ビットでは <b>' + rg.min + ' ～ ' + rg.max + '</b> を表せます（正の数 0 ～ ' + rg.max + '、負の数 ' + rg.min + ' ～ −1）。';
+  [['a', 'aBin'], ['b', 'bBin']].forEach(function(p){
+    var v = parseIntStrict($(p[0]).value);
+    if (v === null) $(p[1]).innerHTML = '<span class="muted">整数を入力してください</span>';
+    else if (v < rg.min || v > rg.max) $(p[1]).innerHTML = '<span class="err">' + rg.min + ' ～ ' + rg.max + ' の範囲外です</span>';
+    else $(p[1]).innerHTML = tbl(posRow(n) + row('2進数', toTwos(v, n), '', true));
+  });
+}
+function explainRep(v, n){
+  var s = toTwos(v, n);
+  if (v >= 0) return '<p>' + v + ' は正の数（または 0）なので、そのまま2進数にします：' + '<span class="mono">' + s + '</span></p>';
+  var mag = (-v).toString(2).padStart(n, '0');
+  if (-v > range(n).max) return '<p>' + v + ' は ' + n + ' ビットで表せる最小の数で、<span class="mono">' + s + '</span> と表します（大きさ ' + (-v) + ' 自体は ' + n + ' ビットの正の数として表せません）。</p>';
+  return '<p>' + v + ' は負の数なので、大きさ ' + (-v) + ' の2進数 <span class="mono">' + mag + '</span> をビット反転（<span class="mono">' + invertBits(mag) + '</span>）して 1 を加えます：<span class="mono">' + s + '</span></p>';
+}
+var steps = [], shown = 0;
+function compute(){
+  var n = +$('w').value, rg = range(n);
+  var a = parseIntStrict($('a').value), b = parseIntStrict($('b').value);
+  var err = '';
+  if (a === null || b === null) err = '被減数と減数には整数を入力してください。';
+  else if (a < rg.min || a > rg.max || b < rg.min || b > rg.max) err = '値は ' + rg.min + ' から ' + rg.max + ' の範囲で入力してください（' + n + ' ビットの場合）。';
+  $('inErr').textContent = err;
+  if (err){ $('stepsCard').hidden = true; steps = []; updateNext(); return; }
+  var r = signedSub(a, b, n);
+  steps = [];
+  steps.push('<h3>ステップ0：入力を ' + n + ' ビットの2の補数で表す</h3>' +
+    tbl(posRow(n) + row('被減数', r.A, '= ' + a, true) + row('減数', r.B, '= ' + b, true)) +
+    '<div class="muted">' + explainRep(a, n) + explainRep(b, n) + '</div>');
+  steps.push('<h3>ステップ1：減数のビット反転（1の補数）</h3>' +
+    tbl(row('減数', r.B, '', true) + '<tr><th></th><td colspan="' + n + '" class="muted" style="font-family:var(--sans);font-size:.85rem">↓ 各ビットを反転</td></tr>' + row('1の補数', r.notB, '', true)) +
+    '<p class="muted">1の補数はまだ −(減数) ではありません。もう 1 を加える必要があります。</p>');
+  var s2 = '<h3>ステップ2：1 を加算する（2の補数の完成）</h3>' + addTable(r.notB, r.one, '1の補数', '1', r.add1, '2の補数', true);
+  if (r.add1.carryOut) s2 += '<div class="notice">最上位からの繰り上がり（打ち消し線の 1）は ' + n + ' ビットに入らないので捨てます。</div>';
+  if (r.negBUnrepresentable){
+    s2 += '<div class="danger">減数 ' + b + ' の 2 の補数は元と同じ <span class="mono">' + r.C + '</span> になります。−(' + b + ') = ' + (-b) + ' は ' + n + ' ビットの範囲（最大 ' + rg.max + '）に入らないためです。このあとの加算でオーバーフローが起きるかどうかに注意しましょう。</div>';
+  } else {
+    s2 += '<p>得られた <span class="mono">' + r.C + '</span> は ' + neg(-b) + ' を表します（= −(' + b + ')）。数学的には 2<sup>' + n + '</sup> − ' + neg(b) + ' ≡ ' + neg(-b) + '（mod 2<sup>' + n + '</sup>）です。</p>';
+  }
+  steps.push(s2);
+  var s3 = '<h3>ステップ3：被減数と「減数の2の補数」を加算する</h3>' + addTable(r.A, r.C, '被減数', '2の補数', r.add2, '加算結果', true);
+  s3 += r.add2.carryOut ? '<div class="notice">最上位からの繰り上がり（打ち消し線の 1）は無視して、下位 ' + n + ' ビットを結果とします。この繰り上がりは誤りではありません（オーバーフローとは別のものです）。</div>'
+                        : '<p class="muted">最上位からの繰り上がりはありません。</p>';
+  steps.push(s3);
+  var s4 = '<h3>ステップ4：結果を10進数に直す</h3>' + tbl(posRow(n) + row('加算結果', r.R, '', true));
+  if (r.R[0] === '1'){
+    s4 += '<div class="conv neg"><p>最上位ビットが <b>1</b> なので<b>負の数</b>です。大きさを求めます。</p><ol style="margin:.2em 0 .2em 1.2em;padding:0">' +
+      '<li>全ビットを反転：<span class="mono">' + r.notR + '</span></li>' +
+      '<li>1 を加算：<span class="mono">' + r.add3.sum + '</span>' + (r.add3.carryOut ? '（あふれた繰り上がりは捨てる）' : '') + '</li>' +
+      '<li>正の数として計算：' + weights(r.add3.sum) + ' = ' + unsignedValue(r.add3.sum) + '</li>' +
+      '<li>符号を付ける：<b>' + r.value + '</b></li></ol></div>';
+  } else {
+    s4 += '<div class="conv pos"><p>最上位ビットが <b>0</b> なので<b>正の数（または 0）</b>です。各桁の重みを足します。</p><p class="mono">' + weights(r.R) + ' = <b>' + r.value + '</b></p></div>';
+  }
+  if (r.overflow){
+    s4 += '<div class="danger"><b>オーバーフローが起きています。</b>正しい答え ' + neg(a) + ' − ' + neg(b) + ' = ' + r.exact + ' は ' + n + ' ビットで表せる範囲（' + rg.min + ' ～ ' + rg.max + '）を超えるため、得られた ' + n + ' ビットは別の値 ' + r.value + ' を表してしまいます。' +
+      '<br>見分け方：「正 − 負」なのに結果が負、または「負 − 正」なのに結果が正になったらオーバーフローです。ビット幅を大きくすると正しく計算できます。</div>';
+  } else {
+    s4 += '<div class="final"><div class="muted">結果</div><div class="big">' + neg(a) + ' − ' + neg(b) + ' = ' + r.value + '</div></div>' +
+      '<p><b>確認：</b>10進数で直接計算しても ' + neg(a) + ' − ' + neg(b) + ' = ' + r.exact + ' となり、一致します。</p>';
+  }
+  s4 += '<p class="muted"><b>まとめ：</b>減数をビット反転して 1 を足し（2の補数）、それを被減数に足すだけで減算ができました。コンピュータはこの方法で、加算回路を使って引き算をしています。</p>';
+  steps.push(s4);
+  shown = $('oneByOne').checked ? 1 : steps.length;
+  drawSteps();
+}
+function drawSteps(){
+  $('stepsCard').hidden = steps.length === 0;
+  $('steps').innerHTML = steps.map(function(s, i){
+    var cls = 'step' + (i >= shown ? ' hidden' : '') + (i === shown - 1 && shown < steps.length ? ' cur' : '');
+    return '<div class="' + cls + '">' + s + '</div>';
+  }).join('');
+  updateNext();
+}
+function updateNext(){ $('btnNext').disabled = !(steps.length && shown < steps.length); }
+$('btnGo').addEventListener('click', compute);
+$('btnNext').addEventListener('click', function(){ if (shown < steps.length){ shown++; drawSteps(); } });
+['a', 'b'].forEach(function(id){
+  $(id).addEventListener('input', liveBin);
+  $(id).addEventListener('keydown', function(e){ if (e.key === 'Enter') compute(); });
+});
+$('w').addEventListener('change', function(){ liveBin(); if (steps.length) compute(); });
+Array.prototype.forEach.call(document.querySelectorAll('[data-ex]'), function(btn){
+  btn.addEventListener('click', function(){
+    var p = btn.getAttribute('data-ex').split(',');
+    $('a').value = p[0]; $('b').value = p[1];
+    var need = Math.max(Math.abs(+p[0]), Math.abs(+p[1])); // 入力が収まる幅にする（結果のオーバーフローはそのまま見せる）
+    if (need > range(+$('w').value).max) $('w').value = need <= 7 ? '4' : (need <= 127 ? '8' : '16');
+    liveBin(); compute();
+  });
+});
+liveBin();
+updateNext();
+</script>
+</body>
+</html>
